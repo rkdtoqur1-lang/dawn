@@ -1,4 +1,124 @@
 {
-  "updated_at": "2026-12-02T20:30:00+09:00",
-  "lessons": []
+  "updated_at": "2026-12-02T23:09:13+09:00",
+  "lessons": [
+    {
+      "lesson_number": 2,
+      "stage": "1단계 · SiC MOSFET ↔ Wafer DC",
+      "title": "Gate Oxide 계면 트랩(D_it), V_th 불안정성 & Gate Oxide Screening",
+      "summary": "실리콘카바이드(SiC) MOSFET의 고질적 한계인 SiC/SiO₂ 계면 트랩(D_it) 밀도와 V_th 이스테레시스 원리를 분석하고, ATE 웨이퍼 프로브에서 고전계 스크리닝(High-V_gs Oxide Screening)을 통해 초기 불량을 걸러내는 방안을 학습합니다.",
+      "published_date": "2026-12-02",
+      "tags": [
+        "D_it",
+        "V_th hysteresis",
+        "BTI/HTGB",
+        "NOA 질화처리",
+        "Gate Oxide Screening"
+      ],
+      "key_metrics": [
+        {
+          "label": "SiC/SiO₂ D_it 밀도",
+          "value": "1e11 ~ 1e13 cm⁻²eV⁻¹",
+          "note": "Si 대비 10~100배 높아 V_th 편차 및 히스테리시스 유발"
+        },
+        {
+          "label": "Gate Screening V_gs",
+          "value": "+25V ~ +30V (Pulse)",
+          "note": "AIT/TDDB 수명 확보를 위한 ATE 레벨 가속 스트레스 조건"
+        },
+        {
+          "label": "V_th Shift 허용 한계",
+          "value": "< ±100 mV (DC Test)",
+          "note": "Dynamic BTI 및 계면 트랩 포획·방출 검증 기준치"
+        }
+      ],
+      "diagram": {
+        "title": "SiC/SiO₂ 밴드 다이어그램 및 High-V_gs Oxide Screening 원리",
+        "caption": "계면 트랩(D_it)에 의한 전자 포획(Trapping) 메커니즘과 고전계 스크리닝 시 외인성 Oxide 결함 검출 분포",
+        "svg_markup": "<svg viewBox=\"0 0 640 320\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"640\" height=\"320\" fill=\"#f8fafc\" rx=\"8\"/><text x=\"320\" y=\"28\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"bold\" fill=\"#0f172a\" text-anchor=\"middle\">SiC/SiO2 Interface D_it & Oxide Screening Mechanism</text><rect x=\"40\" y=\"50\" width=\"160\" height=\"220\" fill=\"#eff6ff\" stroke=\"#2563eb\" stroke-width=\"1.5\" rx=\"4\"/><text x=\"120\" y=\"75\" font-family=\"sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#2563eb\" text-anchor=\"middle\">Metal / Poly-Si</text><rect x=\"200\" y=\"50\" width=\"120\" height=\"220\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"1.5\" rx=\"4\"/><text x=\"260\" y=\"75\" font-family=\"sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#d97706\" text-anchor=\"middle\">SiO2 Oxide</text><circle cx=\"260\" cy=\"130\" r=\"6\" fill=\"#dc2626\"/><text x=\"280\" y=\"135\" font-family=\"sans-serif\" font-size=\"11\" fill=\"#dc2626\">Oxide Trap</text><rect x=\"320\" y=\"50\" width=\"140\" height=\"220\" fill=\"#f3e8ff\" stroke=\"#9333ea\" stroke-width=\"1.5\" rx=\"4\"/><text x=\"390\" y=\"75\" font-family=\"sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#9333ea\" text-anchor=\"middle\">SiC / SiO2 Interface</text><circle cx=\"320\" cy=\"160\" r=\"5\" fill=\"#059669\"/><text x=\"335\" y=\"164\" font-family=\"sans-serif\" font-size=\"11\" fill=\"#059669\">D_it (Fast/Slow)</text><path d=\"M 150 160 Q 240 120 315 155\" fill=\"none\" stroke=\"#2563eb\" stroke-width=\"2\" stroke-dasharray=\"4\"/><text x=\"220\" y=\"105\" font-family=\"sans-serif\" font-size=\"10\" fill=\"#2563eb\">Electron Trapping</text><rect x=\"480\" y=\"50\" width=\"130\" height=\"220\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"1.5\" rx=\"4\"/><text x=\"545\" y=\"75\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#0f172a\" text-anchor=\"middle\">Screening PDF</text><path d=\"M 495 240 Q 545 80 595 240\" fill=\"none\" stroke=\"#dc2626\" stroke-width=\"2\"/><line x1=\"545\" y1=\"70\" x2=\"545\" y2=\"250\" stroke=\"#059669\" stroke-width=\"1.5\" stroke-dasharray=\"3\"/><text x=\"552\" y=\"100\" font-family=\"sans-serif\" font-size=\"10\" fill=\"#059669\">Screening Limit</text><text x=\"320\" y=\"295\" font-family=\"sans-serif\" font-size=\"11\" fill=\"#475569\" text-anchor=\"middle\">Wafer Probe ATE applies High-V_gs pulse to weed out extrinsic oxide defects before packaging</text></svg>"
+      },
+      "comparison": {
+        "title": "실리콘(Si) MOS 대 SiC MOS 계면 특성 및 테스트 영향 비교",
+        "left_header": "Si / SiO₂ 계면 특성",
+        "right_header": "SiC / SiO₂ 계면 특성 (with NO Annealing)",
+        "rows": [
+          {
+            "category": "계면 트랩 밀도 (D_it)",
+            "left_detail": "낮음 (1e10 ~ 1e11 cm⁻²eV⁻¹ 수준)",
+            "right_detail": "매우 높음 (1e12 cm⁻²eV⁻¹ 이상, 탄소 클러스터 기인)",
+            "test_impact": "ATE V_th 측정 시 게이트 전압 스윕 방향에 따른 이스테레시스(Hysteresis) 발생"
+          },
+          {
+            "category": "채널 이동도 (μ_n)",
+            "left_detail": "상당히 높음 (수백 cm²/Vs)",
+            "right_detail": "낮음 (수십 cm²/Vs, 트랩 산란 영향)",
+            "test_impact": "R_ds(on) 온도를 올렸을 때의 음의 온도 계수 특성과 상호 연동 분석 필요"
+          },
+          {
+            "category": "V_th 안정성",
+            "left_detail": "Bias Temperature Instability (BTI) 양호",
+            "right_detail": "PBTI/NBTI 열화 심함 (전하 포획·방출 기작 활발)",
+            "test_impact": "Wafer DC Test 시 Pre/Post Stress V_th 드리프트 모니터링 필수"
+          },
+          {
+            "category": "산화막 신뢰성 스크리닝",
+            "left_detail": "통상적인 Burn-in / TDDB 검증",
+            "right_detail": "High-V_gs Oxide Screening (Wafer Level Pulse Stress) 필수",
+            "test_impact": "초기 불량(Infant Mortality) 칩을 CP 단계에서 걸러내어 패키지 비용 절감"
+          }
+        ]
+      },
+      "diagnostic_cases": [
+        {
+          "symptom": "웨이퍼 프로브 V_th 테스트 시 Forward Sweep과 Reverse Sweep 결과가 150mV 이상 차이 발생",
+          "suspected_fab_cause": "SiC 산화 공정 후 질화(NO Annealing) 불완전으로 인한 계면 탄소 잔류 및 높은 D_it",
+          "test_engineer_action": "ATE 테스트 프로그램 내 V_gs 스윕 딜레이 타임(Wait Time) 및 측정 시퀀스 표준화, 파라메트릭 분포(CP Map) 공정 챔버별 추적"
+        },
+        {
+          "symptom": "High-V_gs (+28V) Screening 단계에서 특정 다이의 Gate Leakage(I_gss)가 급증하며 Fail",
+          "suspected_fab_cause": "게이트 산화막 내 미세 결함(Extrinsic Defect) 또는 국부적 산화막 두께 박막화",
+          "test_engineer_action": "I_gss Fail 칩들의 공간적 분포(Wafer Edge vs Center) 분석하여 Fab 파티클/에칭 이슈 연계 피드백"
+        },
+        {
+          "symptom": "HTGB(High Temperature Gate Bias) 사전 스트레스 후 V_th가 네거티브 방향으로 크게 이동",
+          "suspected_fab_cause": "산화막 내 고정 전하(Fixed Oxide Charge) 증가 및 모바일 아이온 오염",
+          "test_engineer_action": "CP 테스트 시 Pre-stress 및 Post-stress V_th Shift 측정 모듈을 추가하여 로트 단위 신뢰성 리스크 사전 차단"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "다음 중 SiC MOSFET의 Wafer DC 테스트에서 V_th 이스테레시스(Hysteresis)를 유발하는 가장 직접적인 원인은 무엇인가?",
+          "options": [
+            "드레인 영역의 도핑 농도 과다",
+            "SiC/SiO₂ 계면의 높은 D_it으로 인한 전자 포획 및 방출",
+            "켈빈(Kelvin) 콘택트 저항의 상승",
+            "서브스트레이트 웨이퍼의 두께 편차"
+          ],
+          "answer_index": 1,
+          "explanation": "SiC/SiO₂ 계면에는 탄소 클러스터 등으로 인해 높은 밀도의 트랩(D_it)이 존재하며, 게이트 전압 스윕 시 전자가 트랩에 포획되거나 방출되면서 V_th가 이동하는 이스테레시스가 발생합니다."
+        },
+        {
+          "question": "Wafer Level에서 High-V_gs Oxide Screening을 수행하는 주된 목적은 무엇인가?",
+          "options": [
+            "패키지 이후 발생하는 초기 산화막 불량(Infant Mortality)을 웨이퍼 단계에서 사전 제거",
+            "R_ds(on) 저항값을 낮추기 위한 게이트 어닐링",
+            "V_th 값을 영(0)으로 고정하기 위한 리셋 공정",
+            "바디 다이오드의 순방향 전압(V_sd) 강하 측정"
+          ],
+          "answer_index": 0,
+          "explanation": "High-V_gs 스크리닝은 TDDB 및 AIT 관점에서 취약한 산화막 결함을 가진 칩을 Wafer Probe(CP) 단계에서 미리 선별(Screening)하여 패키징 후의 필드 불량을 방지하기 위함입니다."
+        },
+        {
+          "question": "ATE DC 테스트 엔지니어가 V_th 측정 시 펄스 측정(Pulse Measurement) 기법을 고려해야 하는 상황은?",
+          "options": [
+            "누설 전류(I_dss)가 너무 낮아 측정기가 포화될 때",
+            "열 발산으로 인한 자가 가열(Self-heating) 및 계면 트랩 충전 효과를 배제하고 진성 특성을 측정하고자 할 때",
+            "웨이퍼 척(Chuck) 온도가 저온일 때",
+            "게이트 패드의 크기가 너무 작아 프로브 바늘이 미끄러질 때"
+          ],
+          "answer_index": 1,
+          "explanation": "DC 바이어스가 지속되면 자가 가열 효과와 함께 트랩에 전자가 지속적으로 채워져 실제 소자 특성과 왜곡이 발생하므로, 펄스 기반 측정으로 이를 최소화합니다."
+        }
+      ]
+    }
+  ]
 }
