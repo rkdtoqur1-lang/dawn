@@ -44,6 +44,7 @@ jobs:
 
       - name: Generate next visual lesson with Gemini API
         env:
+          PYTHONPATH: src
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-hydrogen' }}
         run: |
@@ -113,6 +114,7 @@ jobs:
 
       - name: Send morning study email
         env:
+          PYTHONPATH: src
           SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
           SMTP_APP_PASSWORD: ${{ secrets.SMTP_APP_PASSWORD }}
           MAIL_TO: ${{ secrets.MAIL_TO }}

@@ -7,10 +7,19 @@ import logging
 import sys
 from pathlib import Path
 
-from semi_study.generator import LessonGenerationError, load_catalog
-from semi_study.notifier import EmailConfig, EmailNotificationError, send_lesson_email
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+SRC_DIR = PROJECT_ROOT / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
 
-DEFAULT_CATALOG_PATH = Path(__file__).resolve().parent.parent / "study-site" / "lessons.json"
+from semi_study.generator import LessonGenerationError, load_catalog  # noqa: E402
+from semi_study.notifier import (  # noqa: E402
+    EmailConfig,
+    EmailNotificationError,
+    send_lesson_email,
+)
+
+DEFAULT_CATALOG_PATH = PROJECT_ROOT / "study-site" / "lessons.json"
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
