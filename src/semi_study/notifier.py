@@ -53,10 +53,11 @@ class EmailConfig(BaseModel):
         host = os.environ.get("SMTP_HOST", default_host).strip() or default_host
         raw_port = os.environ.get("SMTP_PORT", str(DEFAULT_SMTP_PORT)).strip()
 
-        # Google 앱 비밀번호("abcd efgh ijkl mnop") 복사 시 포함된 공백 제거
+        # Google 앱 비밀번호("abcd efgh ijkl mnop") 복사 시 포함된 공백/줄바꿈 제거
+        compact_password = "".join(raw_password.split())
         password = (
-            raw_password.replace(" ", "")
-            if host == DEFAULT_SMTP_HOST and len(raw_password.replace(" ", "")) == 16
+            compact_password
+            if host == DEFAULT_SMTP_HOST and len(compact_password) == 16
             else raw_password
         )
 
@@ -272,6 +273,16 @@ def _send_once(
             server.login(config.smtp_username, config.smtp_app_password)
             phase = "send_message"
             server.send_message(message)
+    except smtplib.SMTPServerDisconnected as exc:
+        hint = (
+            " (인증 정보 불일치 시 Gmail이 AUTH LOGIN 재시도 중 연결을 종료할 수 있습니다. "
+            "SMTP_USERNAME과 16자리 앱 비밀번호를 확인하세요.)"
+            if phase == "login"
+            else ""
+        )
+        raise EmailNotificationError(
+            f"SMTP {config.smtp_host}:{port} [{phase}] 단계 실패: {exc}{hint}"
+        ) from exc
     except (smtplib.SMTPException, OSError) as exc:
         raise EmailNotificationError(
             f"SMTP {config.smtp_host}:{port} [{phase}] 단계 실패: {exc}"
@@ -344,8 +355,9 @@ def send_lesson_email(
         except EmailNotificationError as exc:
             last_error = exc
             LOGGER.warning("시도 %d/%d 실패: %s", idx + 1, len(attempts), exc)
-            # 인증 오류(535)는 포트를 바꿔도 동일하므로 즉시 중단한다.
-            if "535" in str(exc) or "authentication" in str(exc).lower():
+            # 인증 오류(535) 또는 로그인 단계 연결 종료는 포트를 바꿔도 동일하므로 즉시 중단한다.
+            err_lower = str(exc).lower()
+            if "535" in err_lower or "authentication" in err_lower or "[login]" in err_lower:
                 break
 
     assert last_error is not None
