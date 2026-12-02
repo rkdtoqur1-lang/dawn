@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiC · 반도체 · Test 인터랙티브 학습 노트</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" aria-label="학습 커리큘럼">
+      <div class="brand">
+        <span class="brand-badge">Track A</span>
+        <h1>Semi &amp; Test Lab</h1>
+        <p class="brand-sub">Wafer · DC Test 엔지니어용 시각 학습 노트</p>
+      </div>
+
+      <nav class="lesson-nav" id="lesson-nav">
+        <div class="nav-group-title">1단계 · SiC MOSFET ↔ Wafer DC</div>
+        <button type="button" class="nav-item active" data-lesson="1">
+          <span class="nav-num">01</span>
+          <span class="nav-text">SiC 구조·공정 ↔ DC 매핑</span>
+        </button>
+        <button type="button" class="nav-item upcoming" data-lesson="2" disabled>
+          <span class="nav-num">02</span>
+          <span class="nav-text">Gate Oxide · D_it · Screening</span>
+          <span class="soon-tag">예정</span>
+        </button>
+        <button type="button" class="nav-item upcoming" data-lesson="3" disabled>
+          <span class="nav-num">03</span>
+          <span class="nav-text">Wafer DC 측정 물리 (Kelvin/HV)</span>
+          <span class="soon-tag">예정</span>
+        </button>
+
+        <div class="nav-group-title">2단계 · 신뢰성 · 동적 · 수율</div>
+        <button type="button" class="nav-item upcoming" data-lesson="4" disabled>
+          <span class="nav-num">04</span>
+          <span class="nav-text">KGD · BPD · DPT / UIS</span>
+          <span class="soon-tag">예정</span>
+        </button>
+        <button type="button" class="nav-item upcoming" data-lesson="5" disabled>
+          <span class="nav-num">05</span>
+          <span class="nav-text">Wafer Map 패턴 &amp; PAT/DPAT</span>
+          <span class="soon-tag">예정</span>
+        </button>
+
+        <div class="nav-group-title">3단계 · 메모리 &amp; ATE 확장</div>
+        <button type="button" class="nav-item upcoming" data-lesson="6" disabled>
+          <span class="nav-num">06</span>
+          <span class="nav-text">SiC vs DRAM · NAND · HBM</span>
+          <span class="soon-tag">예정</span>
+        </button>
+        <button type="button" class="nav-item upcoming" data-lesson="7" disabled>
+          <span class="nav-num">07</span>
+          <span class="nav-text">메모리 EDS &amp; ATE 아키텍처</span>
+          <span class="soon-tag">예정</span>
+        </button>
+
+        <div id="extra-lessons-group" hidden>
+          <div class="nav-group-title">심화 자동 생성 강좌</div>
+          <div id="extra-lessons-list" class="lesson-nav"></div>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="section-jumps" id="lesson-01-jumps">
+          <span class="jump-title">1강 바로가기</span>
+          <a href="#sec-structure">1. Planar vs Trench 단면도</a>
+          <a href="#sec-rdson">2. R_ds(on) 성분 분해</a>
+          <a href="#sec-crystal">3. 4H-SiC 결정면 &amp; 산화막</a>
+          <a href="#sec-debugger">4. Wafer DC 불량 진단기</a>
+        </div>
+        <p id="catalog-status" class="catalog-status">평일 07:00 KST 자동 업데이트 대기</p>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div id="lesson-01-view" class="lesson-view">
+      <header class="hero">
+        <div class="hero-meta">
+          <span class="pill pill-accent">1단계 · 01강</span>
+          <span class="pill">Wafer Probe (CP / EDS)</span>
+          <span class="pill">4H-SiC MOSFET</span>
+        </div>
+        <h2>SiC MOSFET 구조 · 공정 ↔ Wafer DC 파라미터 매핑</h2>
+        <p class="hero-desc">
+          단면도 위의 각 영역을 직접 클릭하고, ON 전류 흐름과 OFF 전계 집중을 전환해 보면서
+          <strong>팹 공정 변동이 어떤 Wafer DC 파라미터 조합으로 나타나는지</strong> 한눈에 익혀보세요.
+        </p>
+
+        <div class="key-metrics">
+          <div class="metric-card">
+            <span class="metric-label">밴드갭 (4H-SiC vs Si)</span>
+            <strong class="metric-value">3.26 eV <small>(~3배)</small></strong>
+            <span class="metric-note">이상적 I_dss 극소 → 누설은 거의 결함 신호</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">임계 전계 (E_c)</span>
+            <strong class="metric-value">~2.5 MV/cm <small>(~10배)</small></strong>
+            <span class="metric-note">얇은 Epi로 고내압 → R_drift 대폭 감소</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">열전도도</span>
+            <strong class="metric-value">~4.9 W/cm·K <small>(~3배)</small></strong>
+            <span class="metric-note">고전력·고온 구동 유리, 대신 계면 D_it가 난제</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- SECTION 1: Interactive Cross-Section -->
+      <section id="sec-structure" class="card">
+        <div class="card-header">
+          <div>
+            <span class="section-tag">시각화 01</span>
+            <h3>Planar vs Trench SiC MOSFET 인터랙티브 단면도</h3>
+            <p class="card-sub">구조와 동작 모드를 전환하고, 단면도의 <strong>각 영역을 클릭</strong>하면 공정·DC 테스트 영향이 오른쪽에 표시됩니다.</p>
+          </div>
+          <div class="control-group">
+            <div class="segmented" role="tablist" aria-label="MOSFET 구조 선택">
+              <button type="button" class="seg-btn active" data-arch="planar" role="tab" aria-selected="true">Planar (DMOS)</button>
+              <button type="button" class="seg-btn" data-arch="trench" role="tab" aria-selected="false">Trench (UMOS)</button>
+            </div>
+            <div class="segmented mode-toggle" role="tablist" aria-label="동작 상태 선택">
+              <button type="button" class="seg-btn active" data-mode="on" role="tab" aria-selected="true">ON 상태 (전류 경로)</button>
+              <button type="button" class="seg-btn" data-mode="off" role="tab" aria-selected="false">OFF 차단 (전계 집중)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cross-section-grid">
+          <div class="diagram-stage">
+            <div id="diagram-caption" class="diagram-caption"></div>
+            <div id="svg-host" class="svg-host"></div>
+            <div class="diagram-legend">
+              <span><i class="dot dot-metal"></i>Metal / Poly Gate</span>
+              <span><i class="dot dot-oxide"></i>Gate Oxide (SiO₂)</span>
+              <span><i class="dot dot-pwell"></i>P-well / P-shield</span>
+              <span><i class="dot dot-nplus"></i>N+ Source / Sub</span>
+              <span><i class="dot dot-drift"></i>N- Drift Epi</span>
+            </div>
+          </div>
+
+          <aside id="region-inspector" class="inspector" aria-live="polite">
+            <div class="inspector-badge" id="ins-badge">영역 선택</div>
+            <h4 id="ins-title">단면도 영역을 클릭해 보세요</h4>
+            <p id="ins-role" class="ins-role"></p>
+
+            <div class="ins-block">
+              <span class="ins-label">관련 팹 공정</span>
+              <p id="ins-process"></p>
+            </div>
+
+            <div class="ins-block">
+              <span class="ins-label">영향 받는 Wafer DC 파라미터</span>
+              <div id="ins-params" class="param-chips"></div>
+            </div>
+
+            <div class="ins-block ins-highlight">
+              <span class="ins-label">Wafer DC 테스트 실무 포인트</span>
+              <p id="ins-tip"></p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- SECTION 2: R_ds(on) Breakdown -->
+      <section id="sec-rdson" class="card">
+        <div class="card-header">
+          <div>
+            <span class="section-tag">시각화 02</span>
+            <h3>R_ds(on) 직렬 저항 성분 분해 (전압 등급 &amp; 프로브 영향)</h3>
+            <p class="card-sub">같은 SiC MOSFET이라도 내압 등급, 구조(Planar vs Trench), 그리고 Wafer Probe 접촉 상태에 따라 지배적인 저항 성분이 완전히 달라집니다.</p>
+          </div>
+          <div class="segmented" role="tablist" aria-label="R_ds(on) 시나리오 선택">
+            <button type="button" class="seg-btn active" data-rdson="planar1200">1200V Planar</button>
+            <button type="button" class="seg-btn" data-rdson="trench1200">1200V Trench</button>
+            <button type="button" class="seg-btn" data-rdson="hv3300">3300V 고내압</button>
+            <button type="button" class="seg-btn" data-rdson="probeIssue">Probe 접촉 불량 시</button>
+          </div>
+        </div>
+
+        <div class="rdson-body">
+          <div class="formula-strip">
+            R<sub>ds(on)</sub> = R<sub>contact</sub> + R<sub>ch</sub> + R<sub>jfet</sub> + R<sub>drift</sub> + R<sub>sub/back</sub> <span class="probe-extra" id="probe-extra-formula" hidden>+ R<sub>probe_contact</sub></span>
+          </div>
+
+          <div class="stacked-bar-wrap">
+            <div id="rdson-bar" class="stacked-bar" aria-label="저항 비중 막대 그래프"></div>
+          </div>
+
+          <div id="rdson-legend" class="rdson-cards"></div>
+
+          <div id="rdson-insight" class="insight-box"></div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: 4H-SiC Crystal Plane & Oxidation -->
+      <section id="sec-crystal" class="card">
+        <div class="card-header">
+          <div>
+            <span class="section-tag">시각화 03</span>
+            <h3>4H-SiC 결정면 차이: 왜 Trench는 이동도가 높고 열산화가 까다로울까?</h3>
+            <p class="card-sub">방금 짚으신 4H-SiC 이방성 산화와 채널 이동도 차이를 결정면 그림으로 비교합니다.</p>
+          </div>
+        </div>
+
+        <div class="crystal-grid">
+          <div class="crystal-card">
+            <div class="crystal-head">
+              <span class="pill">Planar 채널</span>
+              <h4>(0001) Si-face 수평 채널</h4>
+            </div>
+            <svg viewBox="0 0 360 170" class="mini-svg" role="img" aria-label="Planar Si-face 산화막 및 계면 트랩 도식">
+              <rect x="20" y="95" width="320" height="58" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+              <rect x="20" y="52" width="320" height="43" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+              <rect x="20" y="22" width="320" height="30" rx="4" fill="#64748b"/>
+              <text x="180" y="42" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">Poly-Si Gate</text>
+              <text x="180" y="78" text-anchor="middle" fill="#92400e" font-size="12" font-weight="600">Gate Oxide (열산화 균일, 상대적 얇음)</text>
+              <text x="180" y="132" text-anchor="middle" fill="#1e3a8a" font-size="12" font-weight="700">4H-SiC (0001) Si-face</text>
+              <!-- Interface traps -->
+              <g fill="#ef4444">
+                <circle cx="55" cy="95" r="4"/><circle cx="95" cy="95" r="4"/><circle cx="135" cy="95" r="4"/>
+                <circle cx="175" cy="95" r="4"/><circle cx="215" cy="95" r="4"/><circle cx="255" cy="95" r="4"/>
+                <circle cx="295" cy="95" r="4"/>
+              </g>
+              <text x="180" y="112" text-anchor="middle" fill="#b91c1c" font-size="11" font-weight="700">계면 트랩(D_it) 밀집 → 전자 포획 → 채널 이동도 저하</text>
+            </svg>
+            <ul class="bullet-list">
+              <li>수평 <code>(0001)</code> 면 하나만 산화하므로 <strong>두께 균일도 확보는 상대적으로 유리</strong></li>
+              <li>대신 SiC/SiO₂ 계면에 탄소 잔류물·결함(<code>D_it</code>)이 많아 <strong>채널 이동도가 낮고 <code>R_ch</code> 비중이 큼</strong></li>
+              <li>NO/N₂O 고온 질화처리(NOA)로 계면 트랩을 패시베이션하는 공정이 핵심</li>
+            </ul>
+          </div>
+
+          <div class="crystal-card">
+            <div class="crystal-head">
+              <span class="pill pill-accent">Trench 채널</span>
+              <h4>a-face / m-face 수직 측벽 채널</h4>
+            </div>
+            <svg viewBox="0 0 360 178" class="mini-svg" role="img" aria-label="Trench 측벽 결정면 이방성 산화 도식">
+              <!-- SiC Trench Body -->
+              <path d="M20,24 L115,24 L115,118 L245,118 L245,24 L340,24 L340,164 L20,164 Z" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+              <!-- Non-uniform thermal oxide illustration -->
+              <path d="M115,24 L132,24 L132,108 L228,108 L228,24 L245,24 L245,118 L115,118 Z" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+              <!-- Gate inside trench -->
+              <rect x="132" y="24" width="96" height="84" fill="#64748b"/>
+              <text x="180" y="70" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">Trench Gate</text>
+              <!-- Corner highlight -->
+              <circle cx="122" cy="113" r="10" fill="rgba(239,68,68,0.28)" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="3 2"/>
+              <circle cx="238" cy="113" r="10" fill="rgba(239,68,68,0.28)" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="3 2"/>
+              <text x="68" y="78" text-anchor="middle" fill="#1e3a8a" font-size="11" font-weight="700">측벽(a/m-face)</text>
+              <text x="68" y="93" text-anchor="middle" fill="#047857" font-size="11" font-weight="700">이동도 ↑</text>
+              <text x="292" y="78" text-anchor="middle" fill="#1e3a8a" font-size="11" font-weight="700">산화속도</text>
+              <text x="292" y="93" text-anchor="middle" fill="#b45309" font-size="11" font-weight="700">면마다 다름!</text>
+              <text x="180" y="140" text-anchor="middle" fill="#b91c1c" font-size="10.5" font-weight="700">바닥 코너 전계 집중 + 열산화 박막화 위험</text>
+              <text x="180" y="155" text-anchor="middle" fill="#1d4ed8" font-size="10.5" font-weight="700">→ Deposited Oxide (ALD/CVD) + P-shield 적용</text>
+            </svg>
+            <ul class="bullet-list">
+              <li>수직 측벽(<code>a-face</code>/<code>m-face</code>)은 계면 특성이 좋아 <strong>채널 이동도가 Planar 대비 크게 상승</strong></li>
+              <li>하지만 면마다 열산화 속도가 달라 <strong>바닥/코너 두께 불균일</strong> 발생 → <strong>ALD/CVD 증착 산화막 + NOA</strong> 적용</li>
+              <li>바닥 모서리 전계 집중 억제를 위해 깊은 <strong>P-shield</strong> 및 정렬 제어가 필수</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: Wafer DC Fail Diagnostic Simulator -->
+      <section id="sec-debugger" class="card">
+        <div class="card-header">
+          <div>
+            <span class="section-tag">시각화 04</span>
+            <h3>Wafer DC 불량 증상별 원인 진단기 (Correlation Simulator)</h3>
+            <p class="card-sub">Wafer Probe 결과에서 자주 만나는 <strong>파라미터 동시 이동 패턴</strong>을 클릭해 보세요. 의심 팹 공정, 추가 구분 지표, 예상 Wafer Map 패턴을 바로 확인할 수 있습니다.</p>
+          </div>
+        </div>
+
+        <div class="symptom-tabs" id="symptom-tabs" role="tablist" aria-label="Wafer DC 증상 선택">
+          <button type="button" class="sym-btn active" data-sym="epi">BV_dss ↓ + R_ds(on) ↓</button>
+          <button type="button" class="sym-btn" data-sym="vth_low">V_th ↓ + R_ds(on) ↓</button>
+          <button type="button" class="sym-btn" data-sym="contact">R_ds(on) ↑ + V_sd ↑ (단독)</button>
+          <button type="button" class="sym-btn" data-sym="idss_random">I_dss 급증 / 조기 BV (국부)</button>
+          <button type="button" class="sym-btn" data-sym="bv_ring">BV_dss 저하 (링/외곽 패턴)</button>
+          <button type="button" class="sym-btn" data-sym="igss">I_gss ↑ / Gate Short</button>
+        </div>
+
+        <div class="debugger-grid">
+          <div class="wafer-panel">
+            <div class="wafer-header">
+              <span class="ins-label">대표 Wafer Map 패턴 예시</span>
+              <strong id="wf-pattern-name"></strong>
+            </div>
+            <svg id="wafer-map-svg" viewBox="0 0 220 220" class="wafer-svg" role="img" aria-label="가상 Wafer Map 패턴"></svg>
+            <div class="wafer-legend">
+              <span><i class="wf-dot wf-pass"></i>Pass</span>
+              <span><i class="wf-dot wf-shift"></i>Parametric Shift</span>
+              <span><i class="wf-dot wf-fail"></i>Hard Fail</span>
+            </div>
+          </div>
+
+          <div class="diag-panel" aria-live="polite">
+            <div class="diag-status-row" id="diag-badges"></div>
+            <h4 id="diag-title"></h4>
+            <p id="diag-summary" class="diag-summary"></p>
+
+            <div class="diag-two-col">
+              <div class="diag-box">
+                <span class="ins-label">1순위 의심 원인 (Fab / Device)</span>
+                <ul id="diag-causes" class="bullet-list"></ul>
+              </div>
+              <div class="diag-box diag-box-accent">
+                <span class="ins-label">Test Engineer 크로스체크 Action</span>
+                <ul id="diag-actions" class="bullet-list"></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      </div>
+
+      <!-- Dynamic Generated Lesson View (02강 이후 lessons.json에서 렌더링) -->
+      <div id="dynamic-lesson-view" class="lesson-view" hidden></div>
+    </main>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

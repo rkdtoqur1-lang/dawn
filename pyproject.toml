@@ -1,0 +1,38 @@
+[project]
+name = "semi-study-hub"
+version = "0.1.0"
+description = "평일 아침마다 Gemini API로 SiC·메모리·반도체 테스트 시각 강좌를 자동 생성하는 파이프라인"
+requires-python = ">=3.12"
+dependencies = [
+    "google-genai>=3.5.0",
+    "pydantic>=2.10.0",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.15.0",
+    "pytest>=8.3.0",
+    "ruff>=0.11.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+# 한글 문서 문자열·SVG 리터럴의 전각 폭 계산으로 인한 E501 제외 (ruff format으로 포맷 관리)
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = ["google.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

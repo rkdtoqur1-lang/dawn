@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>할 일 목록 — Todo List</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-wrapper">
+    <main class="todo-card" aria-label="투두리스트 애플리케이션">
+      <header class="app-header">
+        <div class="header-top">
+          <div>
+            <p id="today-date" class="today-date"></p>
+            <h1 class="app-title">할 일 목록</h1>
+          </div>
+          <div class="summary-pill" aria-live="polite">
+            <span id="progress-summary">0 / 0 완료</span>
+          </div>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div id="progress-bar" class="progress-fill"></div>
+        </div>
+      </header>
+
+      <form id="todo-form" class="todo-form" novalidate>
+        <label for="todo-input" class="sr-only">새로운 할 일 입력</label>
+        <input
+          id="todo-input"
+          class="todo-input"
+          type="text"
+          placeholder="할 일을 입력하고 Enter를 누르세요..."
+          maxlength="150"
+          autocomplete="off"
+        />
+        <button type="submit" class="btn-add" aria-label="할 일 추가">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>추가</span>
+        </button>
+      </form>
+
+      <nav class="filter-bar" role="tablist" aria-label="할 일 상태 필터">
+        <button type="button" class="filter-btn active" role="tab" aria-selected="true" data-filter="all">
+          전체 <span id="count-all" class="count-badge">0</span>
+        </button>
+        <button type="button" class="filter-btn" role="tab" aria-selected="false" data-filter="active">
+          진행 중 <span id="count-active" class="count-badge">0</span>
+        </button>
+        <button type="button" class="filter-btn" role="tab" aria-selected="false" data-filter="completed">
+          완료 <span id="count-completed" class="count-badge">0</span>
+        </button>
+      </nav>
+
+      <section class="list-section" aria-live="polite">
+        <ul id="todo-list" class="todo-list"></ul>
+
+        <div id="empty-state" class="empty-state" hidden>
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 11l3 3L22 4"></path>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+          </div>
+          <p id="empty-title" class="empty-title">아직 등록된 할 일이 없어요</p>
+          <p id="empty-subtitle" class="empty-subtitle">위 입력창에 오늘 해야 할 일을 추가해 보세요.</p>
+        </div>
+      </section>
+
+      <footer class="app-footer">
+        <span id="remaining-count" class="remaining-count">0개 남음</span>
+        <button type="button" id="clear-completed-btn" class="btn-clear" disabled>
+          완료 항목 모두 삭제
+        </button>
+      </footer>
+    </main>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
