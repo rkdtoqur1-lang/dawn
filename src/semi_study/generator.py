@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Protocol
 
 from google import genai
+from google.genai import types
 from pydantic import ValidationError
 
 from semi_study.curriculum import get_next_topic, get_topic_by_number
@@ -25,12 +26,14 @@ from semi_study.models import (
 )
 
 LOGGER = logging.getLogger(__name__)
-DEFAULT_MODEL = "gemini-4-hydrogen"
+DEFAULT_MODEL = "gemini-4-argon"
+REQUEST_TIMEOUT_MS = 60_000
 FALLBACK_MODELS: tuple[str, ...] = (
-    "gemini-4-hydrogen",
     "gemini-4-argon",
-    "gemini-4-neon",
     "gemini-3.5-flash-lite",
+    "gemini-4-hydrogen",
+    "gemini-4-neon",
+    "gemini-3.1-flash-lite",
 )
 KST = timezone(timedelta(hours=9))
 
@@ -197,19 +200,38 @@ def _build_model_candidates(primary_model: str) -> list[str]:
 
 
 def _is_retryable_model_error(exc: Exception) -> bool:
-    """일시적 과부하(503/429 등)로 다른 모델 폴백이 유효한 오류인지 판별한다."""
+    """일시적 과부하·타임아웃(503/429/timeout 등)으로 다른 모델 폴백이 유효한 오류인지 판별한다."""
     message = str(exc).lower()
     return any(
         token in message
         for token in (
             "503",
+            "502",
+            "504",
+            "500",
             "429",
+            "404",
             "service_unavailable",
+            "resource_exhausted",
             "high demand",
             "overloaded",
             "unavailable",
+            "not_found",
+            "timeout",
+            "timed out",
         )
     )
+
+
+def _create_default_client() -> _GenAIClientProtocol:
+    """타임아웃(60초)과 빠른 폴백(단일 시도)이 적용된 기본 GenAI 클라이언트를 생성한다."""
+    client = genai.Client(
+        http_options=types.HttpOptions(
+            timeout=REQUEST_TIMEOUT_MS,
+            retry_options=types.HttpRetryOptions(attempts=1),
+        )
+    )
+    return client  # type: ignore[return-value]
 
 
 def generate_lesson_with_gemini(
@@ -242,7 +264,7 @@ def generate_lesson_with_gemini(
             raise LessonGenerationError(
                 "GEMINI_API_KEY 환경 변수가 필요합니다. GitHub Secrets 또는 로컬 환경 변수에 설정하세요."
             )
-        api_client: _GenAIClientProtocol = genai.Client()  # type: ignore[assignment]
+        api_client = _create_default_client()
     else:
         api_client = client
 

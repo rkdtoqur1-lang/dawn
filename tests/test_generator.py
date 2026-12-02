@@ -128,7 +128,7 @@ def test_generate_lesson_raises_on_api_error_or_empty_output() -> None:
 
 
 def test_generate_lesson_falls_back_on_503_high_demand() -> None:
-    """기본 모델이 503 과부하 오류를 반환하면 다음 대체 모델로 폴백해 성공하는지 검증한다."""
+    """기본 모델이 503 과부하 또는 타임아웃 오류를 반환하면 다음 대체 모델로 폴백해 성공하는지 검증한다."""
     topic = get_topic_by_number(2)
     sample = generate_sample_lesson(topic)
 
@@ -146,8 +146,10 @@ def test_generate_lesson_falls_back_on_503_high_demand() -> None:
         ) -> _FakeResponse:
             del input, system_instruction, response_format
             self.called_models.append(model)
-            if model == "gemini-4-hydrogen":
+            if model == "gemini-4-argon":
                 raise RuntimeError("Error code: 503 - service_unavailable (high demand)")
+            if model == "gemini-3.5-flash-lite":
+                raise TimeoutError("Request timed out after 60s")
             return _FakeResponse(output_text=sample.model_dump_json())
 
     class _FallbackClient:
@@ -155,9 +157,13 @@ def test_generate_lesson_falls_back_on_503_high_demand() -> None:
             self.interactions = _FallbackInteractions()
 
     fake_client = _FallbackClient()
-    result = generate_lesson_with_gemini(topic, model="gemini-4-hydrogen", client=fake_client)
+    result = generate_lesson_with_gemini(topic, model="gemini-4-argon", client=fake_client)
     assert result.lesson_number == 2
-    assert fake_client.interactions.called_models == ["gemini-4-hydrogen", "gemini-4-argon"]
+    assert fake_client.interactions.called_models == [
+        "gemini-4-argon",
+        "gemini-3.5-flash-lite",
+        "gemini-4-hydrogen",
+    ]
 
 
 def test_save_and_load_empty_catalog(tmp_path: Path) -> None:
