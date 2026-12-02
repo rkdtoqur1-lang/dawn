@@ -26,6 +26,12 @@ from semi_study.models import (
 
 LOGGER = logging.getLogger(__name__)
 DEFAULT_MODEL = "gemini-4-hydrogen"
+FALLBACK_MODELS: tuple[str, ...] = (
+    "gemini-4-hydrogen",
+    "gemini-4-argon",
+    "gemini-4-neon",
+    "gemini-3.5-flash-lite",
+)
 KST = timezone(timedelta(hours=9))
 
 SYSTEM_INSTRUCTION = """당신은 onsemi 3년차 Wafer·DC Test 엔지니어를 멘토링하는 시니어 반도체 소자·공정·ATE 아키텍트입니다.
@@ -181,6 +187,31 @@ def build_lesson_prompt(topic: CurriculumTopic, published_date: str) -> str:
     )
 
 
+def _build_model_candidates(primary_model: str) -> list[str]:
+    """기본 모델과 중복 없는 폴백 모델 후보 리스트를 구성한다."""
+    candidates = [primary_model]
+    for fallback in FALLBACK_MODELS:
+        if fallback not in candidates:
+            candidates.append(fallback)
+    return candidates
+
+
+def _is_retryable_model_error(exc: Exception) -> bool:
+    """일시적 과부하(503/429 등)로 다른 모델 폴백이 유효한 오류인지 판별한다."""
+    message = str(exc).lower()
+    return any(
+        token in message
+        for token in (
+            "503",
+            "429",
+            "service_unavailable",
+            "high demand",
+            "overloaded",
+            "unavailable",
+        )
+    )
+
+
 def generate_lesson_with_gemini(
     topic: CurriculumTopic,
     *,
@@ -188,6 +219,8 @@ def generate_lesson_with_gemini(
     client: _GenAIClientProtocol | None = None,
 ) -> GeneratedLesson:
     """Gemini Interactions API를 호출해 검증된 시각 강좌를 생성한다.
+
+    기본 모델이 일시적 과부하(503/429)를 반환하면 대체 최신 모델로 자동 폴백한다.
 
     Args:
         topic: 생성할 학습 주제.
@@ -214,22 +247,46 @@ def generate_lesson_with_gemini(
         api_client = client
 
     prompt = build_lesson_prompt(topic, published_date)
-    LOGGER.info("Gemini API 호출 시작 (model=%s, lesson=%02d)", resolved_model, topic.lesson_number)
+    candidates = _build_model_candidates(resolved_model)
+    interaction: _InteractionResponse | None = None
+    last_error: Exception | None = None
 
-    try:
-        interaction = api_client.interactions.create(
-            model=resolved_model,
-            system_instruction=SYSTEM_INSTRUCTION,
-            input=prompt,
-            response_format={
-                "type": "text",
-                "mime_type": "application/json",
-                "schema": GeneratedLesson.model_json_schema(),
-            },
+    for idx, candidate_model in enumerate(candidates):
+        LOGGER.info(
+            "Gemini API 호출 시작 (model=%s, lesson=%02d, attempt=%d/%d)",
+            candidate_model,
+            topic.lesson_number,
+            idx + 1,
+            len(candidates),
         )
-    except Exception as exc:
-        LOGGER.error("Gemini API 호출 중 오류 발생: %s", exc)
-        raise LessonGenerationError(f"Gemini API 호출 실패: {exc}") from exc
+        try:
+            interaction = api_client.interactions.create(
+                model=candidate_model,
+                system_instruction=SYSTEM_INSTRUCTION,
+                input=prompt,
+                response_format={
+                    "type": "text",
+                    "mime_type": "application/json",
+                    "schema": GeneratedLesson.model_json_schema(),
+                },
+            )
+            break
+        except Exception as exc:
+            last_error = exc
+            has_next = idx + 1 < len(candidates)
+            if has_next and _is_retryable_model_error(exc):
+                LOGGER.warning(
+                    "모델 %s 일시적 과부하/오류(%s) -> 다음 모델(%s)로 폴백합니다.",
+                    candidate_model,
+                    exc,
+                    candidates[idx + 1],
+                )
+                continue
+            LOGGER.error("Gemini API 호출 중 오류 발생: %s", exc)
+            raise LessonGenerationError(f"Gemini API 호출 실패: {exc}") from exc
+
+    if interaction is None:
+        raise LessonGenerationError(f"Gemini API 호출 실패: {last_error}")
 
     raw_output = interaction.output_text
     if not raw_output:
