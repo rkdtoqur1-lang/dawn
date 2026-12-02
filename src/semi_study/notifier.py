@@ -1,4 +1,4 @@
-"""새로 생성된 반도체 시각 강좌를 Gmail SMTP로 자동 발송하는 모듈."""
+"""새로 생성된 반도체 시각 강좌를 SMTP(SSL 465 / STARTTLS 587)로 자동 발송하는 모듈."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import html
 import logging
 import os
 import smtplib
+import ssl
 from email.message import EmailMessage
 from typing import Protocol
 
@@ -16,6 +17,7 @@ from semi_study.models import GeneratedLesson
 LOGGER = logging.getLogger(__name__)
 DEFAULT_SMTP_HOST = "smtp.gmail.com"
 DEFAULT_SMTP_PORT = 465
+FALLBACK_STARTTLS_PORT = 587
 
 
 class EmailNotificationError(RuntimeError):
@@ -42,10 +44,21 @@ class EmailConfig(BaseModel):
             EmailNotificationError: 필수 환경 변수가 비어 있거나 포트 값이 잘못된 경우.
         """
         username = os.environ.get("SMTP_USERNAME", "").strip()
-        password = os.environ.get("SMTP_APP_PASSWORD", "").strip()
+        raw_password = os.environ.get("SMTP_APP_PASSWORD", "").strip()
         recipient = os.environ.get("MAIL_TO", "").strip()
-        host = os.environ.get("SMTP_HOST", DEFAULT_SMTP_HOST).strip() or DEFAULT_SMTP_HOST
+
+        default_host = (
+            "smtp.naver.com" if username.lower().endswith("@naver.com") else DEFAULT_SMTP_HOST
+        )
+        host = os.environ.get("SMTP_HOST", default_host).strip() or default_host
         raw_port = os.environ.get("SMTP_PORT", str(DEFAULT_SMTP_PORT)).strip()
+
+        # Google 앱 비밀번호("abcd efgh ijkl mnop") 복사 시 포함된 공백 제거
+        password = (
+            raw_password.replace(" ", "")
+            if host == DEFAULT_SMTP_HOST and len(raw_password.replace(" ", "")) == 16
+            else raw_password
+        )
 
         missing = [
             name
@@ -76,13 +89,19 @@ class EmailConfig(BaseModel):
 
 
 class _SMTPClientProtocol(Protocol):
-    """테스트 시 모킹 가능한 SMTP_SSL 컨텍스트 매니저 프로토콜."""
+    """테스트 시 모킹 가능한 SMTP 컨텍스트 매니저 프로토콜."""
 
     def __enter__(self) -> _SMTPClientProtocol:
         """컨텍스트 진입."""
 
     def __exit__(self, exc_type: object, exc_val: object, exc_tb: object) -> None:
         """컨텍스트 종료."""
+
+    def ehlo(self, name: str = "") -> object:
+        """SMTP EHLO 인사."""
+
+    def starttls(self, *, context: ssl.SSLContext | None = None) -> object:
+        """STARTTLS 보안 업그레이드."""
 
     def login(self, user: str, password: str) -> object:
         """SMTP 서버 로그인."""
@@ -231,6 +250,34 @@ def build_email_message(
     return msg
 
 
+def _send_once(
+    message: EmailMessage,
+    config: EmailConfig,
+    *,
+    port: int,
+    use_starttls: bool,
+    factory: _SMTPFactory,
+) -> None:
+    """단일 포트/방식으로 SMTP 연결, 인증, 전송을 수행한다."""
+    phase = "connect"
+    try:
+        with factory(config.smtp_host, port, timeout=30.0) as server:
+            phase = "ehlo"
+            server.ehlo()
+            if use_starttls:
+                phase = "starttls"
+                server.starttls(context=ssl.create_default_context())
+                server.ehlo()
+            phase = "login"
+            server.login(config.smtp_username, config.smtp_app_password)
+            phase = "send_message"
+            server.send_message(message)
+    except (smtplib.SMTPException, OSError) as exc:
+        raise EmailNotificationError(
+            f"SMTP {config.smtp_host}:{port} [{phase}] 단계 실패: {exc}"
+        ) from exc
+
+
 def send_lesson_email(
     lesson: GeneratedLesson,
     config: EmailConfig,
@@ -238,7 +285,7 @@ def send_lesson_email(
     site_url: str = "",
     smtp_factory: _SMTPFactory | None = None,
 ) -> None:
-    """SMTP_SSL을 통해 강좌 알림 이메일을 발송한다.
+    """SMTP(SSL 465 및 실패 시 STARTTLS 587 폴백)를 통해 강좌 알림 이메일을 발송한다.
 
     Args:
         lesson: 발송할 강좌 모델.
@@ -247,7 +294,7 @@ def send_lesson_email(
         smtp_factory: 단위 테스트용 SMTP 생성 팩토리.
 
     Raises:
-        EmailNotificationError: SMTP 연결·인증·전송 실패 시 발생.
+        EmailNotificationError: 모든 연결·인증·전송 시도가 실패한 경우 발생.
     """
     message = build_email_message(
         lesson,
@@ -255,20 +302,51 @@ def send_lesson_email(
         recipient=config.recipient_email,
         site_url=site_url,
     )
-    factory: _SMTPFactory = smtp_factory or smtplib.SMTP_SSL  # type: ignore[assignment]
 
-    try:
-        with factory(config.smtp_host, config.smtp_port, timeout=30.0) as server:
-            server.login(config.smtp_username, config.smtp_app_password)
-            server.send_message(message)
-    except (smtplib.SMTPException, OSError) as exc:
-        LOGGER.error(
-            "이메일 발송 실패 (%s -> %s): %s", config.smtp_username, config.recipient_email, exc
+    if smtp_factory is not None:
+        _send_once(
+            message,
+            config,
+            port=config.smtp_port,
+            use_starttls=config.smtp_port != DEFAULT_SMTP_PORT,
+            factory=smtp_factory,
         )
-        raise EmailNotificationError(f"SMTP 이메일 발송 실패: {exc}") from exc
+        LOGGER.info("강좌 %02d강 알림 메일 발송 완료", lesson.lesson_number)
+        return
 
-    LOGGER.info(
-        "강좌 %02d강 알림 메일 발송 완료 -> %s",
-        lesson.lesson_number,
-        config.recipient_email,
-    )
+    attempts: list[tuple[int, bool, _SMTPFactory]] = [
+        (
+            config.smtp_port,
+            config.smtp_port != DEFAULT_SMTP_PORT,
+            smtplib.SMTP if config.smtp_port != DEFAULT_SMTP_PORT else smtplib.SMTP_SSL,
+        ),  # type: ignore[list-item]
+    ]
+    if config.smtp_port == DEFAULT_SMTP_PORT:
+        attempts.append((FALLBACK_STARTTLS_PORT, True, smtplib.SMTP))  # type: ignore[arg-type]
+
+    last_error: EmailNotificationError | None = None
+    for idx, (port, use_starttls, factory) in enumerate(attempts):
+        try:
+            _send_once(
+                message,
+                config,
+                port=port,
+                use_starttls=use_starttls,
+                factory=factory,
+            )
+            LOGGER.info(
+                "강좌 %02d강 알림 메일 발송 완료 (host=%s, port=%d)",
+                lesson.lesson_number,
+                config.smtp_host,
+                port,
+            )
+            return
+        except EmailNotificationError as exc:
+            last_error = exc
+            LOGGER.warning("시도 %d/%d 실패: %s", idx + 1, len(attempts), exc)
+            # 인증 오류(535)는 포트를 바꿔도 동일하므로 즉시 중단한다.
+            if "535" in str(exc) or "authentication" in str(exc).lower():
+                break
+
+    assert last_error is not None
+    raise last_error

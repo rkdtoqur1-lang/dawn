@@ -32,6 +32,12 @@ class _FakeSMTP:
     def __exit__(self, exc_type: object, exc_val: object, exc_tb: object) -> None:
         return None
 
+    def ehlo(self, name: str = "") -> None:
+        del name
+
+    def starttls(self, *, context: object = None) -> None:
+        del context
+
     def login(self, user: str, password: str) -> None:
         self.logged_in = (user, password)
 
@@ -92,6 +98,19 @@ def test_send_lesson_email_success_and_error() -> None:
             config,
             smtp_factory=lambda host, port, *, timeout: fake_fail,
         )
+
+
+def test_email_config_from_env_strips_gmail_app_password_spaces(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Gmail 앱 비밀번호에 공백이 포함돼 있어도 자동 정규화되는지 검증한다."""
+    monkeypatch.setenv("SMTP_USERNAME", "rkdtoqur1@gmail.com")
+    monkeypatch.setenv("SMTP_APP_PASSWORD", "abcd efgh ijkl mnop")
+    monkeypatch.setenv("MAIL_TO", "rkdtoqur123@naver.com")
+
+    cfg = EmailConfig.from_env()
+    assert cfg.smtp_host == "smtp.gmail.com"
+    assert cfg.smtp_app_password == "abcdefghijklmnop"
 
 
 def test_email_config_from_env_raises_when_missing(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -10,6 +10,11 @@ on:
         description: "특정 강좌 번호 재생성 (비워두면 다음 미완료 강좌 자동 생성)"
         required: false
         type: string
+      email_only:
+        description: "강좌 생성 없이 최신 강좌 이메일 발송만 재시도"
+        required: false
+        default: false
+        type: boolean
   push:
     branches:
       - main
@@ -27,7 +32,7 @@ concurrency:
 
 jobs:
   generate-lesson:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && inputs.email_only != true
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -96,7 +101,7 @@ jobs:
 
   notify-email:
     needs: [generate-lesson, deploy-pages]
-    if: needs.generate-lesson.result == 'success' && needs.deploy-pages.result == 'success'
+    if: always() && (needs.generate-lesson.result == 'success' || inputs.email_only == true) && needs.deploy-pages.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
