@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-02T23:09:13+09:00",
+  "updated_at": "2026-12-03T10:57:20+09:00",
   "lessons": [
     {
       "lesson_number": 2,
@@ -117,6 +117,125 @@
           ],
           "answer_index": 1,
           "explanation": "DC 바이어스가 지속되면 자가 가열 효과와 함께 트랩에 전자가 지속적으로 채워져 실제 소자 특성과 왜곡이 발생하므로, 펄스 기반 측정으로 이를 최소화합니다."
+        }
+      ]
+    },
+    {
+      "lesson_number": 3,
+      "stage": "1단계 · SiC MOSFET ↔ Wafer DC",
+      "title": "Wafer DC 측정 물리 — Kelvin(4-wire), 고전압 BV_dss & 초저전류 I_dss/I_gss",
+      "summary": "SiC 전력 반도체 Wafer DC 테스트에서 필수적인 Kelvin 4-wire 접촉 저항 보상, pA급 I_gss/I_dss 측정을 위한 Triax Guarding, 그리고 1.5kV 이상 고전압 BV_dss 측정 시 발생하는 Arcing 및 Settling Time 제어 원리를 마스터합니다.",
+      "published_date": "2026-12-03",
+      "tags": [
+        "4-wire Kelvin",
+        "R_contact",
+        "Guarding",
+        "Settling Time",
+        "Arcing/Passivation"
+      ],
+      "key_metrics": [
+        {
+          "label": "Kelvin R_contact 오류",
+          "value": "I/O 분리로 0Ω 보상",
+          "note": "Force/Sense 라인 분리를 통해 프로브 바늘 접촉 저항(수 십 mΩ)에 의한 전압 강하 제거"
+        },
+        {
+          "label": "I_gss / I_dss 누설 한계",
+          "value": "pA ~ nA 단위",
+          "note": "Triax Guarding과 Shielding을 적용하여 ATE 케이블 및 척(Chuck) 기생 누설전류 완벽 차단"
+        },
+        {
+          "label": "BV_dss 고전압 마진",
+          "value": "> 1.5 kV / 100 µA",
+          "note": "공기 중 방전(Arcing) 방지를 위해 진공 Chuck 및 오일/퍼지 환경 고려 및 Settling 최적화"
+        }
+      ],
+      "diagram": {
+        "title": "2-wire vs 4-wire Kelvin 센싱 회로 및 Triax Guarding 구조",
+        "caption": "Kelvin 측정은 접촉 저항(R_contact) 오차를 원천 배제하며, Triax 구조는 가드(Guard) 전위를 실드와 강제 일치시켜 누설전류를 무력화합니다.",
+        "svg_markup": "<svg viewBox=\"0 0 640 320\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"640\" height=\"320\" fill=\"#f8fafc\" rx=\"8\"/><text x=\"320\" y=\"25\" font-size=\"14\" font-weight=\"bold\" text-anchor=\"middle\" fill=\"#0f172a\">[Kelvin 4-Wire & Triax Guarding 회로 원리]</text><rect x=\"40\" y=\"50\" width=\"260\" height=\"110\" fill=\"#eff6ff\" stroke=\"#2563eb\" rx=\"6\"/><text x=\"170\" y=\"70\" font-size=\"12\" font-weight=\"bold\" text-anchor=\"middle\" fill=\"#1e40af\">2-Wire 측정 (R_contact 오차 발생)</text><text x=\"60\" y=\"100\" font-size=\"11\" fill=\"#334155\">Force (I+V): 바늘 저항 포함 측정</text><text x=\"60\" y=\"120\" font-size=\"11\" fill=\"#dc2626\">V_meas = V_device + (I * R_contact)</text><text x=\"60\" y=\"140\" font-size=\"11\" fill=\"#059669\">-> R_ds(on) 과대평가 위험</text><rect x=\"340\" y=\"50\" width=\"260\" height=\"110\" fill=\"#fef3c7\" stroke=\"#d97706\" rx=\"6\"/><text x=\"470\" y=\"70\" font-size=\"12\" font-weight=\"bold\" text-anchor=\"middle\" fill=\"#92400e\">4-Wire Kelvin (접촉 저항 제거)</text><text x=\"360\" y=\"100\" font-size=\"11\" fill=\"#334155\">Force Line (대 전류 공급)</text><text x=\"360\" y=\"120\" font-size=\"11\" fill=\"#334155\">Sense Line (전압 강하 정밀 감지)</text><text x=\"360\" y=\"140\" font-size=\"11\" fill=\"#059669\">-> R_contact 영향 0 (Hi-Z 측정기)</text><rect x=\"40\" y=\"180\" width=\"560\" height=\"115\" fill=\"#f3e8ff\" stroke=\"#9333ea\" rx=\"6\"/><text x=\"320\" y=\"200\" font-size=\"12\" font-weight=\"bold\" text-anchor=\"middle\" fill=\"#6b21a8\">Triax Guarding (초저전류 I_gss/I_dss 측정)</text><text x=\"60\" y=\"225\" font-size=\"11\" fill=\"#334155\">Inner Conductor (Center): 측정 신호선 (Force)</text><text x=\"60\" y=\"245\" font-size=\"11\" fill=\"#b45309\">Guard Conductor (Middle): 신호선과 동일 전위 (V_guard = V_signal)</text><text x=\"60\" y=\"265\" font-size=\"11\" fill=\"#1e40af\">Outer Shield (Outer): 접지 (GND)</text><text x=\"360\" y=\"285\" font-size=\"11\" font-weight=\"bold\" fill=\"#059669\">* 전위차가 0이므로 절연물 간 누설전류(I_leak) ≒ 0</text></svg>"
+      },
+      "comparison": {
+        "title": "2-wire vs 4-wire Kelvin 및 Triax vs Coax 측정 비교",
+        "left_header": "기존 방식 (2-wire / Coax)",
+        "right_header": "고급 방식 (4-wire Kelvin / Triax)",
+        "rows": [
+          {
+            "category": "접촉 저항(R_contact) 영향",
+            "left_detail": "프로브 카드 바늘 저항(수십 mΩ)이 측정값에 합산됨",
+            "right_detail": "Force/Sense 분리로 R_contact 전압 강하가 계측에서 제외됨",
+            "test_impact": "특히 저저항 SiC MOSFET R_ds(on) [mΩ급] 측정 시 필수 적용"
+          },
+          {
+            "category": "초저전류 측정 (I_gss/I_dss)",
+            "left_detail": "Coax 케이블 기생 커패시턴스 및 누설전류로 pA 측정 불안정",
+            "right_detail": "Triax Guard 실드로 케이블 내부 누설전류 원천 차단",
+            "test_impact": "게이트 산화막 결함 및 엣지 누설 양불 판정 정확도 향상"
+          },
+          {
+            "category": "고전압 안정성 (BV_dss)",
+            "left_detail": "급격한 전압 인가 시 서지 및 공기 중 Arcing 발생 우려",
+            "right_detail": "Soft-start 및 Settling Time 최적화로 파괴 방지",
+            "test_impact": "SiC 고전압 디바이스 파괴(Hard Breakdown) 오분류 예방"
+          },
+          {
+            "category": "테스트 타임 및 수율",
+            "left_detail": "노이즈로 인한 재측정(Retest) 빈발",
+            "right_detail": "안정적인 Settling으로 수율 및 OEE(설비종합효율) 극대화",
+            "test_impact": "양산 가동률 상승 및 False Fail 감소"
+          }
+        ]
+      },
+      "diagnostic_cases": [
+        {
+          "symptom": "SiC MOSFET R_ds(on) 측정값이 스펙 대비 비정상적으로 높게 산포를 그리며 튀는 현상",
+          "suspected_fab_cause": "프로브 카드 핀(Pin) 마모로 인한 접촉 저항(R_contact) 증가 혹은 패드 오염(Al 잔여물)",
+          "test_engineer_action": "Kelvin Force/Sense 라인 오픈/쇼트 체크 및 온웨이퍼 캘리브레이션, 프로브 카드 오프라인 클리닝(Polishing) 실시"
+        },
+        {
+          "symptom": "I_gss (Gate Leakage) 측정 시 값이 흔들리거나 pA 스펙 하한선 내로 수렴하지 못하고 오동작",
+          "suspected_fab_cause": "테스트 테스터 케이블의 Guard 라인 단선 또는 Chuck 절연(Guard) 오염으로 인한 기생 누설",
+          "test_engineer_action": "Triax 케이블 체결 상태 점검, 척 표면 이물질 알코올 세정, Open 캘리브레이션을 통한 Baseline 누설 검증"
+        },
+        {
+          "symptom": "1.2kV 이상 BV_dss 인가 직후 스파크(Spark/Arcing)가 발생하며 디바이스가 영구 쇼트 파괴됨",
+          "suspected_fab_cause": "패시베이션(Passivation) 막질 불량, 핀홀(Pinhole), 또는 프로브 챔버 내 습도/고전압 Settling 무시",
+          "test_engineer_action": "테스터 전류 컴플라이언스(Compliance) 및 Ramped Voltage(Soft-start) 적용, 챔버 질소(N2) 퍼지 환경 점검"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "다음 중 SiC MOSFET의 수 mΩ 수준 R_ds(on)을 정확히 측정하기 위해 반드시 적용해야 하는 측정 기법은?",
+          "options": [
+            "2-wire Single Force 측정",
+            "4-wire Kelvin 센싱 (Force/Sense 분리)",
+            "Coaxial Shielding 측정",
+            "High-Voltage AC Impedance 측정"
+          ],
+          "answer_index": 1,
+          "explanation": "4-wire Kelvin 방식은 전류를 흘리는 Force 라인과 전압을 감지하는 Sense 라인을 분리하여 프로브 바늘의 접촉 저항(R_contact)에 의한 전압 강하를 배제합니다."
+        },
+        {
+          "question": "pA급 I_gss(게이트 누설전류) 측정 시 Guarding(가드) 회로를 사용하는 근본적인 이유는 무엇인가?",
+          "options": [
+            "신호선과 동일한 전위를 가드 선에 주어 절연체 내외의 전위차를 없애고 기생 누설전류를 0으로 만들기 위함",
+            "고전압 인가 시 Arcing을 물리적으로 흡수하기 위함",
+            "프로브 핀의 기계적 압력을 분산시키기 위함",
+            "웨이퍼 온도를 일정하게 유지하기 위함"
+          ],
+          "answer_index": 0,
+          "explanation": "Guarding은 측정 신호선과 동일한 전위를 가드 실드에 걸어줌으로써, 도체 사이의 전위차(ΔV)를 없애 기생 저항을 통한 누설전류가 흐르지 못하게 차단합니다."
+        },
+        {
+          "question": "고전압 BV_dss 테스트 중 Arcing(방전) 현상이 발생하여 디바이스가 손상되는 것을 방지하기 위한 엔지니어의 올바른 조치가 아닌 것은?",
+          "options": [
+            "전압을 한 번에 최대치로 인가하지 않고 부드럽게 올리는 Ramped Voltage(Soft-start) 적용",
+            "프로브 스테이션 내부의 습도 관리 및 N2 가스 퍼지(Purge)",
+            "테스트 타임을 단축하기 위해 Settling Time을 완전히 0으로 설정",
+            "적절한 전류 컴플라이언스(Compliance) 설정으로 과도 전류 차단"
+          ],
+          "answer_index": 2,
+          "explanation": "Settling Time을 0으로 없애면 커패시턴스 충전 과도현상(Transient)으로 인해 오측정 및 전압 오버슈트에 의한 Arcing 위험이 가중됩니다."
         }
       ]
     }
