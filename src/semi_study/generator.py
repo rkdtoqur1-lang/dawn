@@ -447,14 +447,20 @@ def generate_sample_lesson(topic: CurriculumTopic) -> GeneratedLesson:
     )
 
 
+def has_lesson_for_date(catalog: LessonsCatalog, target_date: str) -> bool:
+    """카탈로그에 특정 날짜(YYYY-MM-DD)의 강좌가 이미 존재하는지 확인한다."""
+    return any(item.published_date == target_date for item in catalog.lessons)
+
+
 def run_daily_generation(
     catalog_path: Path,
     *,
     lesson_number: int | None = None,
     model: str | None = None,
     dry_run: bool = False,
+    skip_if_today_exists: bool = False,
     client: _GenAIClientProtocol | None = None,
-) -> GeneratedLesson:
+) -> GeneratedLesson | None:
     """다음 커리큘럼 강좌를 생성하고 lessons.json 카탈로그에 반영한다.
 
     Args:
@@ -462,12 +468,18 @@ def run_daily_generation(
         lesson_number: 특정 강좌 번호를 지정해 생성할 때 사용 (None이면 다음 미완료 강좌 자동 선택).
         model: 사용할 Gemini 모델명.
         dry_run: True면 API 호출 없이 샘플 강좌를 생성.
+        skip_if_today_exists: True면 오늘(KST) 날짜 강좌가 이미 있을 때 생성을 건너뛴다.
         client: 테스트용 GenAI 클라이언트 주입.
 
     Returns:
-        생성되어 저장된 GeneratedLesson 객체.
+        생성되어 저장된 GeneratedLesson 객체. 오늘 강좌가 이미 있어 건너뛰면 None.
     """
     catalog = load_catalog(catalog_path)
+    today = _today_kst_date()
+    if skip_if_today_exists and lesson_number is None and has_lesson_for_date(catalog, today):
+        LOGGER.info("오늘(%s) 날짜 강좌가 이미 존재하여 생성을 건너뜁니다.", today)
+        return None
+
     existing_numbers = {item.lesson_number for item in catalog.lessons}
     topic = (
         get_topic_by_number(lesson_number)

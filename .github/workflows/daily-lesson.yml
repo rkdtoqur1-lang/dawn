@@ -2,8 +2,11 @@ name: Daily Semi & Test Visual Lesson
 
 on:
   schedule:
-    # 평일(월~금) 한국시간(KST, UTC+9) 오전 07:00 = 일~목 UTC 22:00
-    - cron: "0 22 * * 0-4"
+    # GitHub Actions 정각(:00) 혼잡 누락 방지를 위해 비정각 분산 + 백업 크론 구성
+    # 1차: 평일(월~금) 한국시간(KST) 오전 06:47 = 일~목 UTC 21:47
+    - cron: "47 21 * * 0-4"
+    # 2차 백업: 평일(월~금) 한국시간(KST) 오전 07:17 = 일~목 UTC 22:17 (이미 생성됐으면 자동 스킵)
+    - cron: "17 22 * * 0-4"
   workflow_dispatch:
     inputs:
       lesson_number:
@@ -35,6 +38,8 @@ jobs:
     if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && inputs.email_only != true
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      generated: ${{ steps.commit.outputs.changed }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -56,31 +61,41 @@ jobs:
         run: |
           if [ -n "${{ inputs.lesson_number }}" ]; then
             uv run python scripts/generate_daily_lesson.py --lesson-number "${{ inputs.lesson_number }}"
+          elif [ "${{ github.event_name }}" = "schedule" ]; then
+            uv run python scripts/generate_daily_lesson.py --skip-if-today-exists
           else
             uv run python scripts/generate_daily_lesson.py
           fi
 
       - name: Commit and push updated lessons.json
+        id: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add study-site/lessons.json
           if git diff --cached --quiet; then
             echo "변경된 강좌가 없습니다."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             git commit -m "chore: 평일 아침 반도체 시각 강좌 자동 추가"
             git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
   deploy-pages:
     needs: [generate-lesson]
-    if: always() && (needs.generate-lesson.result == 'success' || needs.generate-lesson.result == 'skipped')
+    if: |
+      always() && (
+        github.event_name == 'push' ||
+        inputs.email_only == true ||
+        (needs.generate-lesson.result == 'success' && needs.generate-lesson.outputs.generated == 'true')
+      )
     runs-on: ubuntu-latest
     outputs:
-      page_url: ${{ steps.deployment.outputs.page_url }}
+      page_url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry_action.outputs.page_url }}
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry_action.outputs.page_url }}
     steps:
       - name: Checkout latest main
         uses: actions/checkout@v4
@@ -95,13 +110,35 @@ jobs:
         with:
           path: study-site
 
+      # GitHub artifact 메타데이터 인덱싱 지연으로 인한 간헐적 "Found 0 artifact(s)" 방지
+      - name: Wait for artifact indexing
+        run: sleep 8
+
       - name: Deploy to GitHub Pages
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Retry Deploy to GitHub Pages
+        if: steps.deployment.outcome != 'success'
+        id: deployment_retry
+        run: |
+          echo "1차 배포 실패 후 10초 대기 뒤 재시도합니다."
+          sleep 10
+        shell: bash
+
+      - name: Execute Pages Deployment Retry
+        if: steps.deployment.outcome != 'success'
+        id: deployment_retry_action
         uses: actions/deploy-pages@v4
 
   notify-email:
     needs: [generate-lesson, deploy-pages]
-    if: always() && (needs.generate-lesson.result == 'success' || inputs.email_only == true) && needs.deploy-pages.result == 'success'
+    if: |
+      always() && (
+        inputs.email_only == true ||
+        (needs.generate-lesson.result == 'success' && needs.generate-lesson.outputs.generated == 'true')
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -126,13 +163,15 @@ jobs:
           SMTP_APP_PASSWORD: ${{ secrets.SMTP_APP_PASSWORD }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
           PAGE_URL: ${{ needs.deploy-pages.outputs.page_url }}
+          FALLBACK_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
         run: |
           if [ -z "$SMTP_USERNAME" ] || [ -z "$SMTP_APP_PASSWORD" ] || [ -z "$MAIL_TO" ]; then
             echo "이메일 Secrets(SMTP_USERNAME, SMTP_APP_PASSWORD, MAIL_TO)가 미설정 상태여서 메일 발송을 건너뜁니다."
             exit 0
           fi
+          TARGET_URL="${PAGE_URL:-$FALLBACK_URL}"
           if [ -n "${{ inputs.lesson_number }}" ]; then
-            uv run python scripts/send_lesson_email.py --lesson-number "${{ inputs.lesson_number }}" --site-url "$PAGE_URL"
+            uv run python scripts/send_lesson_email.py --lesson-number "${{ inputs.lesson_number }}" --site-url "$TARGET_URL"
           else
-            uv run python scripts/send_lesson_email.py --site-url "$PAGE_URL"
+            uv run python scripts/send_lesson_email.py --site-url "$TARGET_URL"
           fi

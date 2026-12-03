@@ -91,13 +91,20 @@ def test_dry_run_creates_and_updates_catalog(tmp_path: Path) -> None:
     catalog_path = tmp_path / "lessons.json"
 
     lesson_2 = run_daily_generation(catalog_path, dry_run=True)
+    assert lesson_2 is not None
     assert lesson_2.lesson_number == 2
 
+    # 오늘 날짜 강좌가 이미 존재할 때 skip_if_today_exists=True면 건너뛴다.
+    skipped = run_daily_generation(catalog_path, dry_run=True, skip_if_today_exists=True)
+    assert skipped is None
+
     lesson_3 = run_daily_generation(catalog_path, dry_run=True)
+    assert lesson_3 is not None
     assert lesson_3.lesson_number == 3
 
     # 2강을 지정 재생성해도 중복되지 않아야 한다.
     regenerated_2 = run_daily_generation(catalog_path, lesson_number=2, dry_run=True)
+    assert regenerated_2 is not None
     assert regenerated_2.lesson_number == 2
 
     loaded = load_catalog(catalog_path)

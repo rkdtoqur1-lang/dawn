@@ -52,6 +52,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Gemini API를 호출하지 않고 샘플 강좌로 파이프라인을 검증",
     )
+    parser.add_argument(
+        "--skip-if-today-exists",
+        action="store_true",
+        help="오늘(KST) 날짜의 강좌가 이미 생성되어 있으면 건너뜀 (백업 크론 중복 실행 방지용)",
+    )
     return parser.parse_args(argv)
 
 
@@ -76,10 +81,15 @@ def main(argv: list[str] | None = None) -> int:
             lesson_number=args.lesson_number,
             model=args.model,
             dry_run=args.dry_run,
+            skip_if_today_exists=args.skip_if_today_exists,
         )
     except LessonGenerationError as exc:
         logging.getLogger(__name__).error("강좌 생성 실패: %s", exc)
         return 1
+
+    if lesson is None:
+        print("스킵: 오늘(KST) 날짜의 강좌가 이미 생성되어 있습니다.")
+        return 0
 
     print(f"생성 완료: {lesson.lesson_number:02d}강 — {lesson.title} ({lesson.published_date})")
     return 0
