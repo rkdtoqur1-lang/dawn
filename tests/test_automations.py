@@ -39,6 +39,8 @@ from semi_study.market_briefing import (
 )
 from semi_study.notion_publisher import (
     NotionConfig,
+    NotionPublishError,
+    publish_notion_page,
     query_recent_database_entries,
 )
 
@@ -123,6 +125,110 @@ def test_notion_config_override_and_query_dedup(monkeypatch: pytest.MonkeyPatch)
     titles, urls = query_recent_database_entries(jobs_cfg, request_executor=fake_executor)
     assert "기존 채용 공고" in titles
     assert "https://example.com/jobs/1" in urls
+
+
+def test_notion_page_id_auto_creates_and_uses_child_database() -> None:
+    """NOTION_DATABASE_ID에 일반 페이지 ID가 들어왔을 때 하위 DB를 자동 생성·발행하는지 검증한다."""
+    calls: list[tuple[str, str]] = []
+    created_schema = {
+        "이름": {"type": "title", "title": {}},
+        "날짜": {"type": "date", "date": {}},
+        "유형": {"type": "select", "select": {}},
+    }
+
+    def fake_executor(
+        method: str,
+        url: str,
+        *,
+        headers: dict[str, str],
+        payload: dict[str, object] | None,
+        timeout: float,
+    ) -> dict[str, object]:
+        del headers, timeout
+        calls.append((method, url))
+        if method == "GET" and url.endswith("/databases/42b42a4d-d5ee-80ba-b68a-f53c8e53f9fb"):
+            raise NotionPublishError(
+                'Notion API 요청 실패 -> HTTP 400: {"code":"validation_error","message":"Provided ID is a page, not a database."}'
+            )
+        if method == "GET" and "/blocks/42b42a4d-d5ee-80ba-b68a-f53c8e53f9fb/children" in url:
+            return {"results": []}
+        if method == "POST" and url.endswith("/databases"):
+            assert payload is not None
+            return {"id": "child-db-999", "properties": created_schema}
+        if method == "POST" and url.endswith("/pages"):
+            assert payload is not None
+            assert payload["parent"] == {"database_id": "child-db-999"}
+            return {"id": "page-abc", "url": "https://www.notion.so/page-abc"}
+        raise AssertionError(f"예상치 못한 요청: {method} {url}")
+
+    cfg = NotionConfig(token="secret_t", database_id="42b42a4dd5ee80bab68af53c8e53f9fb")
+    page_url = publish_notion_page(
+        cfg,
+        title="테스트 제목",
+        entry_date="2026-12-03",
+        category="주식 모닝",
+        blocks=[],
+        request_executor=fake_executor,
+    )
+    assert page_url == "https://www.notion.so/page-abc"
+    assert ("POST", "https://api.notion.com/v1/databases") in calls
+
+
+def test_actions_healthcheck_reports_failed_steps() -> None:
+    """check_actions_health.py가 실패한 워크플로우와 실패 단계를 정확히 탐지하는지 검증한다."""
+    script_path = Path(__file__).resolve().parent.parent / "scripts" / "check_actions_health.py"
+    spec = importlib.util.spec_from_file_location("check_actions_health", script_path)
+    assert spec is not None and spec.loader is not None
+    health_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(health_mod)
+
+    runs_json = json.dumps(
+        {
+            "workflow_runs": [
+                {
+                    "id": 10,
+                    "name": "Daily US & KR Market Briefing",
+                    "status": "completed",
+                    "conclusion": "failure",
+                    "event": "schedule",
+                    "created_at": "2026-12-03T21:18:00Z",
+                    "html_url": "https://github.com/rkdtoqur1-lang/dawn/actions/runs/10",
+                    "jobs_url": "https://api.github.com/repos/rkdtoqur1-lang/dawn/actions/runs/10/jobs",
+                },
+                {
+                    "id": 9,
+                    "name": "Daily Antigravity Tip & English Speaking",
+                    "status": "completed",
+                    "conclusion": "success",
+                    "event": "schedule",
+                    "created_at": "2026-12-03T21:11:00Z",
+                    "html_url": "https://github.com/rkdtoqur1-lang/dawn/actions/runs/9",
+                    "jobs_url": "",
+                },
+            ]
+        }
+    )
+    jobs_json = json.dumps(
+        {
+            "jobs": [
+                {
+                    "name": "market-briefing",
+                    "steps": [{"name": "Generate summary", "conclusion": "failure"}],
+                }
+            ]
+        }
+    )
+
+    def fake_get(url: str, *, timeout: float) -> str:
+        del timeout
+        return jobs_json if url.endswith("/jobs") else runs_json
+
+    all_ok, lines = health_mod.inspect_actions_health("rkdtoqur1-lang/dawn", fetcher=fake_get)
+    assert all_ok is False
+    joined = "\n".join(lines)
+    assert "[FAIL] Daily US & KR Market Briefing" in joined
+    assert "market-briefing -> Generate summary" in joined
+    assert "[OK]   Daily Antigravity Tip & English Speaking" in joined
 
 
 def test_job_radar_parsing_resilience_and_notion_publish() -> None:

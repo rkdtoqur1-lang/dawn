@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import os
 import re
 import urllib.error
 import urllib.parse
@@ -13,17 +12,19 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Protocol
 
-from google import genai
-from google.genai import types
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field
 
-from semi_study.generator import DEFAULT_MODEL, FALLBACK_MODELS, KST
+from semi_study.gemini_helpers import (
+    AutomationHTTPMixinError,
+    GenAIClientProtocol,
+    call_structured_gemini,
+)
+from semi_study.generator import KST
 
 LOGGER = logging.getLogger(__name__)
 
 ARXIV_API_URL = "https://export.arxiv.org/api/query"
 REQUEST_TIMEOUT_SEC = 30.0
-GEMINI_TIMEOUT_MS = 90_000
 ATOM_NS = {"atom": "http://www.w3.org/2005/Atom", "arxiv": "http://arxiv.org/schemas/atom"}
 
 DEFAULT_CATEGORIES: tuple[str, ...] = (
@@ -162,36 +163,6 @@ class WeeklyPaperBriefing(BaseModel):
     candidate_count: int = Field(default=0, ge=0, description="필터링 전후 후보 논문 수")
     weekly_takeaway: str = Field(min_length=1, description="금주 핵심 기술 트렌드 2~3문장 총평")
     papers: list[PaperInsight] = Field(min_length=1, description="선별된 핵심 논문 분석 목록")
-
-
-class _InteractionResponse(Protocol):
-    """Gemini Interactions 응답 최소 인터페이스."""
-
-    @property
-    def output_text(self) -> str | None:
-        """생성된 텍스트 출력."""
-
-
-class _InteractionsAPI(Protocol):
-    """테스트 시 의존성 주입용 Interactions API 프로토콜."""
-
-    def create(
-        self,
-        *,
-        model: str,
-        input: str,
-        system_instruction: str,
-        response_format: dict[str, object],
-    ) -> _InteractionResponse:
-        """새 인터랙션을 생성한다."""
-
-
-class _GenAIClientProtocol(Protocol):
-    """테스트 시 모킹 가능한 GenAI 클라이언트 프로토콜."""
-
-    @property
-    def interactions(self) -> _InteractionsAPI:
-        """Interactions API 네임스페이스."""
 
 
 class _HTTPFetcher(Protocol):
@@ -496,50 +467,6 @@ def fetch_weekly_candidates(
     return candidates
 
 
-def _build_model_candidates(primary_model: str) -> list[str]:
-    """기본 모델과 중복 없는 폴백 모델 후보 목록을 구성한다."""
-    candidates = [primary_model]
-    for fallback in FALLBACK_MODELS:
-        if fallback not in candidates:
-            candidates.append(fallback)
-    return candidates
-
-
-def _is_retryable_model_error(exc: Exception) -> bool:
-    """일시적 과부하·타임아웃 오류인지 판별한다."""
-    message = str(exc).lower()
-    return any(
-        token in message
-        for token in (
-            "503",
-            "502",
-            "504",
-            "500",
-            "429",
-            "404",
-            "service_unavailable",
-            "resource_exhausted",
-            "high demand",
-            "overloaded",
-            "unavailable",
-            "not_found",
-            "timeout",
-            "timed out",
-        )
-    )
-
-
-def _create_default_client() -> _GenAIClientProtocol:
-    """기본 타임아웃이 적용된 Gemini GenAI 클라이언트를 생성한다."""
-    client = genai.Client(
-        http_options=types.HttpOptions(
-            timeout=GEMINI_TIMEOUT_MS,
-            retry_options=types.HttpRetryOptions(attempts=1),
-        )
-    )
-    return client  # type: ignore[return-value]
-
-
 def build_briefing_prompt(
     candidates: list[ArxivPaper],
     *,
@@ -592,7 +519,7 @@ def analyze_papers_with_gemini(
     max_papers: int = 5,
     lookback_days: int = 7,
     model: str | None = None,
-    client: _GenAIClientProtocol | None = None,
+    client: GenAIClientProtocol | None = None,
     reference_date: datetime | None = None,
 ) -> WeeklyPaperBriefing:
     """후보 논문을 Gemini Interactions API로 분석해 주간 브리핑 객체를 생성한다.
@@ -618,16 +545,6 @@ def analyze_papers_with_gemini(
     briefing_date = now.strftime("%Y-%m-%d")
     iso_year, iso_week, _ = now.isocalendar()
     week_label = f"{iso_year}-W{iso_week:02d}"
-    resolved_model = model or os.environ.get("GEMINI_MODEL", DEFAULT_MODEL)
-
-    if client is None:
-        if not os.environ.get("GEMINI_API_KEY"):
-            raise PaperBriefingError(
-                "GEMINI_API_KEY 환경 변수가 필요합니다. GitHub Secrets 또는 로컬 환경 변수에 설정하세요."
-            )
-        api_client = _create_default_client()
-    else:
-        api_client = client
 
     prompt = build_briefing_prompt(
         candidates,
@@ -636,53 +553,16 @@ def analyze_papers_with_gemini(
         lookback_days=lookback_days,
         max_papers=max_papers,
     )
-    model_candidates = _build_model_candidates(resolved_model)
-    interaction: _InteractionResponse | None = None
-    last_error: Exception | None = None
-
-    for idx, candidate_model in enumerate(model_candidates):
-        LOGGER.info(
-            "Gemini 논문 분석 호출 (model=%s, candidates=%d, attempt=%d/%d)",
-            candidate_model,
-            len(candidates),
-            idx + 1,
-            len(model_candidates),
-        )
-        try:
-            interaction = api_client.interactions.create(
-                model=candidate_model,
-                system_instruction=BRIEFING_SYSTEM_INSTRUCTION,
-                input=prompt,
-                response_format={
-                    "type": "text",
-                    "mime_type": "application/json",
-                    "schema": WeeklyPaperBriefing.model_json_schema(),
-                },
-            )
-            break
-        except Exception as exc:
-            last_error = exc
-            if idx + 1 < len(model_candidates) and _is_retryable_model_error(exc):
-                LOGGER.warning(
-                    "모델 %s 일시 오류(%s) -> 다음 모델(%s)로 폴백합니다.",
-                    candidate_model,
-                    exc,
-                    model_candidates[idx + 1],
-                )
-                continue
-            raise PaperBriefingError(f"Gemini 논문 분석 API 호출 실패: {exc}") from exc
-
-    if interaction is None:
-        raise PaperBriefingError(f"Gemini 논문 분석 API 호출 실패: {last_error}")
-
-    raw_output = interaction.output_text
-    if not raw_output:
-        raise PaperBriefingError("Gemini API 응답 텍스트가 비어 있습니다.")
-
     try:
-        briefing = WeeklyPaperBriefing.model_validate_json(raw_output)
-    except ValidationError as exc:
-        raise PaperBriefingError(f"브리핑 응답 스키마 검증 실패: {exc}") from exc
+        briefing = call_structured_gemini(
+            prompt=prompt,
+            system_instruction=BRIEFING_SYSTEM_INSTRUCTION,
+            schema_model=WeeklyPaperBriefing,
+            model=model,
+            client=client,
+        )
+    except AutomationHTTPMixinError as exc:
+        raise PaperBriefingError(f"Gemini 논문 분석 API 호출 실패: {exc}") from exc
 
     return briefing.model_copy(
         update={

@@ -2,8 +2,8 @@ name: Daily US & KR Market Briefing
 
 on:
   schedule:
-    # 평일(월~금) 한국시간(KST, UTC+9) 오전 07:30 = 일~목 UTC 22:30
-    - cron: "30 22 * * 0-4"
+    # 평일(월~금) 한국시간(KST, UTC+9) 오전 06:18 = 일~목 UTC 21:18 (미국 정규장 마감 직후)
+    - cron: "18 21 * * 0-4"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -40,7 +40,7 @@ jobs:
         env:
           PYTHONPATH: src
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-argon' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
           NOTION_STOCKS_DATABASE_ID: ${{ secrets.NOTION_STOCKS_DATABASE_ID }}

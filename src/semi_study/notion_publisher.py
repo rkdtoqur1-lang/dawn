@@ -463,6 +463,115 @@ def build_briefing_blocks(briefing: WeeklyPaperBriefing) -> list[dict[str, objec
     return blocks
 
 
+def _create_hub_child_database(
+    page_id: str,
+    *,
+    headers: dict[str, str],
+    executor: _NotionRequestExecutor,
+) -> tuple[str, dict[str, object]]:
+    """Notion 일반 페이지 아래에 자동화 통합 데이터베이스를 생성하고 (id, properties)를 반환한다."""
+    payload: dict[str, object] = {
+        "parent": {"type": "page_id", "page_id": page_id},
+        "title": [{"type": "text", "text": {"content": "Semi Study & Career Hub"}}],
+        "properties": {
+            "이름": {"title": {}},
+            "날짜": {"date": {}},
+            "유형": {
+                "select": {
+                    "options": [
+                        {"name": "주간 논문", "color": "blue"},
+                        {"name": "맞춤 채용", "color": "purple"},
+                        {"name": "주식 모닝", "color": "green"},
+                        {"name": "AI 팁 & 영어", "color": "orange"},
+                    ]
+                }
+            },
+            "태그": {"multi_select": {}},
+            "링크": {"url": {}},
+        },
+    }
+    created = executor(
+        "POST",
+        f"{NOTION_API_BASE}/databases",
+        headers=headers,
+        payload=payload,
+        timeout=REQUEST_TIMEOUT_SEC,
+    )
+    created_id = str(created.get("id", "")).strip()
+    created_props = created.get("properties")
+    if not created_id or not isinstance(created_props, dict):
+        raise NotionPublishError(
+            "Notion 페이지 내부에 하위 데이터베이스를 자동 생성하지 못했습니다."
+        )
+    LOGGER.info(
+        "Notion 페이지(%s) 아래 통합 데이터베이스 자동 생성 완료 -> %s", page_id, created_id
+    )
+    return created_id, created_props
+
+
+def _resolve_database_and_schema(
+    config: NotionConfig,
+    *,
+    headers: dict[str, str],
+    executor: _NotionRequestExecutor,
+    create_if_page_missing_db: bool = True,
+) -> tuple[str, dict[str, object]]:
+    """대상 ID가 데이터베이스면 스키마를 반환하고, 일반 페이지면 하위 DB를 찾거나 생성한다."""
+    db_url = f"{NOTION_API_BASE}/databases/{config.database_id}"
+    LOGGER.info("Notion 데이터베이스 스키마 조회: %s", config.database_id)
+    try:
+        db_meta = executor(
+            "GET", db_url, headers=headers, payload=None, timeout=REQUEST_TIMEOUT_SEC
+        )
+    except NotionPublishError as exc:
+        err_lower = str(exc).lower()
+        if "is a page" not in err_lower and "not a database" not in err_lower:
+            raise
+        LOGGER.info(
+            "NOTION_DATABASE_ID(%s)가 일반 페이지로 확인되어 하위 데이터베이스를 탐색합니다.",
+            config.database_id,
+        )
+        children_resp = executor(
+            "GET",
+            f"{NOTION_API_BASE}/blocks/{config.database_id}/children?page_size=100",
+            headers=headers,
+            payload=None,
+            timeout=REQUEST_TIMEOUT_SEC,
+        )
+        child_blocks = children_resp.get("results")
+        if isinstance(child_blocks, list):
+            for block in child_blocks:
+                if isinstance(block, dict) and block.get("type") == "child_database":
+                    child_id = str(block.get("id", "")).strip()
+                    if child_id:
+                        child_meta = executor(
+                            "GET",
+                            f"{NOTION_API_BASE}/databases/{child_id}",
+                            headers=headers,
+                            payload=None,
+                            timeout=REQUEST_TIMEOUT_SEC,
+                        )
+                        child_props = child_meta.get("properties")
+                        if isinstance(child_props, dict):
+                            LOGGER.info("기존 하위 데이터베이스 발견 -> %s", child_id)
+                            return child_id, child_props
+
+        if not create_if_page_missing_db:
+            raise NotionPublishError("페이지 내에 기존 하위 데이터베이스가 아직 없습니다.") from exc
+        return _create_hub_child_database(
+            config.database_id,
+            headers=headers,
+            executor=executor,
+        )
+
+    raw_props = db_meta.get("properties")
+    if not isinstance(raw_props, dict):
+        raise NotionPublishError(
+            "Notion 데이터베이스 스키마에서 properties 정보를 읽을 수 없습니다."
+        )
+    return config.database_id, raw_props
+
+
 def query_recent_database_entries(
     config: NotionConfig,
     *,
@@ -481,16 +590,34 @@ def query_recent_database_entries(
     """
     executor = request_executor or _default_notion_request
     headers = _build_headers(config)
-    query_url = f"{NOTION_API_BASE}/databases/{config.database_id}/query"
 
     try:
-        response = executor(
-            "POST",
-            query_url,
-            headers=headers,
-            payload={"page_size": min(max(page_size, 1), 100)},
-            timeout=REQUEST_TIMEOUT_SEC,
-        )
+        query_url = f"{NOTION_API_BASE}/databases/{config.database_id}/query"
+        try:
+            response = executor(
+                "POST",
+                query_url,
+                headers=headers,
+                payload={"page_size": min(max(page_size, 1), 100)},
+                timeout=REQUEST_TIMEOUT_SEC,
+            )
+        except NotionPublishError as exc:
+            err_lower = str(exc).lower()
+            if "is a page" not in err_lower and "not a database" not in err_lower:
+                raise
+            target_db_id, _ = _resolve_database_and_schema(
+                config,
+                headers=headers,
+                executor=executor,
+                create_if_page_missing_db=False,
+            )
+            response = executor(
+                "POST",
+                f"{NOTION_API_BASE}/databases/{target_db_id}/query",
+                headers=headers,
+                payload={"page_size": min(max(page_size, 1), 100)},
+                timeout=REQUEST_TIMEOUT_SEC,
+            )
     except NotionPublishError as exc:
         LOGGER.warning("Notion 기존 항목 중복 조회 건너뜀: %s", exc)
         return set(), set()
@@ -561,15 +688,12 @@ def publish_notion_page(
     executor = request_executor or _default_notion_request
     headers = _build_headers(config)
 
-    db_url = f"{NOTION_API_BASE}/databases/{config.database_id}"
-    LOGGER.info("Notion 데이터베이스 스키마 조회: %s", config.database_id)
-    db_meta = executor("GET", db_url, headers=headers, payload=None, timeout=REQUEST_TIMEOUT_SEC)
-
-    raw_props = db_meta.get("properties")
-    if not isinstance(raw_props, dict):
-        raise NotionPublishError(
-            "Notion 데이터베이스 스키마에서 properties 정보를 읽을 수 없습니다."
-        )
+    target_db_id, raw_props = _resolve_database_and_schema(
+        config,
+        headers=headers,
+        executor=executor,
+        create_if_page_missing_db=True,
+    )
 
     properties = build_entry_properties(
         raw_props,
@@ -582,7 +706,7 @@ def publish_notion_page(
 
     first_batch = blocks[:MAX_BLOCKS_PER_REQUEST]
     create_payload: dict[str, object] = {
-        "parent": {"database_id": config.database_id},
+        "parent": {"database_id": target_db_id},
         "properties": properties,
         "children": first_batch,
     }

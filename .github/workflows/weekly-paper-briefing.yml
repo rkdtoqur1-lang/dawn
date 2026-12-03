@@ -2,8 +2,8 @@ name: Weekly Semi Paper Briefing
 
 on:
   schedule:
-    # 매주 월요일 한국시간(KST, UTC+9) 오전 07:00 = 일요일 UTC 22:00
-    - cron: "0 22 * * 0"
+    # 매주 월요일 한국시간(KST, UTC+9) 오전 06:07 = 일요일 UTC 21:07
+    - cron: "7 21 * * 0"
   workflow_dispatch:
     inputs:
       lookback_days:
@@ -51,7 +51,7 @@ jobs:
         env:
           PYTHONPATH: src
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-argon' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
         run: |

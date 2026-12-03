@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Protocol
@@ -26,14 +27,16 @@ from semi_study.models import (
 )
 
 LOGGER = logging.getLogger(__name__)
-DEFAULT_MODEL = "gemini-4-argon"
+DEFAULT_MODEL = "gemini-3.8-flash"
 REQUEST_TIMEOUT_MS = 60_000
 FALLBACK_MODELS: tuple[str, ...] = (
-    "gemini-4-argon",
     "gemini-3.5-flash-lite",
     "gemini-4-hydrogen",
-    "gemini-4-neon",
+    "gemini-3.8-flash",
+    "gemini-3.7-flash",
+    "gemini-3.6-flash",
     "gemini-3.1-flash-lite",
+    "gemini-2.5-flash",
 )
 KST = timezone(timedelta(hours=9))
 
@@ -255,7 +258,7 @@ def generate_lesson_with_gemini(
     Raises:
         LessonGenerationError: API 키 누락, API 호출 실패, 응답 검증 실패 시 발생.
     """
-    resolved_model = model or os.environ.get("GEMINI_MODEL", DEFAULT_MODEL)
+    resolved_model = model or os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_MODEL
     published_date = _today_kst_date()
 
     if client is None:
@@ -270,42 +273,50 @@ def generate_lesson_with_gemini(
 
     prompt = build_lesson_prompt(topic, published_date)
     candidates = _build_model_candidates(resolved_model)
+    max_rounds = 2 if client is None else 1
     interaction: _InteractionResponse | None = None
     last_error: Exception | None = None
 
-    for idx, candidate_model in enumerate(candidates):
-        LOGGER.info(
-            "Gemini API 호출 시작 (model=%s, lesson=%02d, attempt=%d/%d)",
-            candidate_model,
-            topic.lesson_number,
-            idx + 1,
-            len(candidates),
-        )
-        try:
-            interaction = api_client.interactions.create(
-                model=candidate_model,
-                system_instruction=SYSTEM_INSTRUCTION,
-                input=prompt,
-                response_format={
-                    "type": "text",
-                    "mime_type": "application/json",
-                    "schema": GeneratedLesson.model_json_schema(),
-                },
+    for round_idx in range(max_rounds):
+        if round_idx > 0:
+            LOGGER.warning("전체 모델 일시 오류로 3초 대기 후 2차 재시도를 시작합니다.")
+            time.sleep(3.0)
+        for idx, candidate_model in enumerate(candidates):
+            LOGGER.info(
+                "Gemini API 호출 시작 (model=%s, lesson=%02d, round=%d/%d, attempt=%d/%d)",
+                candidate_model,
+                topic.lesson_number,
+                round_idx + 1,
+                max_rounds,
+                idx + 1,
+                len(candidates),
             )
-            break
-        except Exception as exc:
-            last_error = exc
-            has_next = idx + 1 < len(candidates)
-            if has_next and _is_retryable_model_error(exc):
-                LOGGER.warning(
-                    "모델 %s 일시적 과부하/오류(%s) -> 다음 모델(%s)로 폴백합니다.",
-                    candidate_model,
-                    exc,
-                    candidates[idx + 1],
+            try:
+                interaction = api_client.interactions.create(
+                    model=candidate_model,
+                    system_instruction=SYSTEM_INSTRUCTION,
+                    input=prompt,
+                    response_format={
+                        "type": "text",
+                        "mime_type": "application/json",
+                        "schema": GeneratedLesson.model_json_schema(),
+                    },
                 )
-                continue
-            LOGGER.error("Gemini API 호출 중 오류 발생: %s", exc)
-            raise LessonGenerationError(f"Gemini API 호출 실패: {exc}") from exc
+                break
+            except Exception as exc:
+                last_error = exc
+                has_more_attempts = idx + 1 < len(candidates) or round_idx + 1 < max_rounds
+                if has_more_attempts and _is_retryable_model_error(exc):
+                    LOGGER.warning(
+                        "모델 %s 일시적 과부하/오류(%s) -> 다음 후보로 전환합니다.",
+                        candidate_model,
+                        exc,
+                    )
+                    continue
+                LOGGER.error("Gemini API 호출 중 오류 발생: %s", exc)
+                raise LessonGenerationError(f"Gemini API 호출 실패: {exc}") from exc
+        if interaction is not None:
+            break
 
     if interaction is None:
         raise LessonGenerationError(f"Gemini API 호출 실패: {last_error}")

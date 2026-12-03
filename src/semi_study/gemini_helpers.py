@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import time
 import urllib.error
 import urllib.request
 from typing import Protocol
@@ -213,7 +214,7 @@ def call_structured_gemini[ModelT: BaseModel](
     Raises:
         AutomationHTTPMixinError: API 키 누락, API 호출 실패, 또는 스키마 검증 실패 시 발생.
     """
-    resolved_model = model or os.environ.get("GEMINI_MODEL", DEFAULT_MODEL)
+    resolved_model = model or os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_MODEL
     if client is None:
         if not os.environ.get("GEMINI_API_KEY"):
             raise AutomationHTTPMixinError(
@@ -224,40 +225,49 @@ def call_structured_gemini[ModelT: BaseModel](
         api_client = client
 
     candidates = build_model_candidates(resolved_model)
+    max_rounds = 2 if client is None else 1
     interaction: InteractionResponseProtocol | None = None
     last_error: Exception | None = None
 
-    for idx, candidate_model in enumerate(candidates):
-        LOGGER.info(
-            "Gemini 구조화 호출 (model=%s, schema=%s, attempt=%d/%d)",
-            candidate_model,
-            schema_model.__name__,
-            idx + 1,
-            len(candidates),
-        )
-        try:
-            interaction = api_client.interactions.create(
-                model=candidate_model,
-                system_instruction=system_instruction,
-                input=prompt,
-                response_format={
-                    "type": "text",
-                    "mime_type": "application/json",
-                    "schema": schema_model.model_json_schema(),
-                },
+    for round_idx in range(max_rounds):
+        if round_idx > 0:
+            LOGGER.warning("전체 모델 일시 오류로 3초 대기 후 2차 재시도를 시작합니다.")
+            time.sleep(3.0)
+        for idx, candidate_model in enumerate(candidates):
+            LOGGER.info(
+                "Gemini 구조화 호출 (model=%s, schema=%s, round=%d/%d, attempt=%d/%d)",
+                candidate_model,
+                schema_model.__name__,
+                round_idx + 1,
+                max_rounds,
+                idx + 1,
+                len(candidates),
             )
-            break
-        except Exception as exc:
-            last_error = exc
-            if idx + 1 < len(candidates) and is_retryable_model_error(exc):
-                LOGGER.warning(
-                    "모델 %s 일시 오류(%s) -> 다음 모델(%s)로 폴백합니다.",
-                    candidate_model,
-                    exc,
-                    candidates[idx + 1],
+            try:
+                interaction = api_client.interactions.create(
+                    model=candidate_model,
+                    system_instruction=system_instruction,
+                    input=prompt,
+                    response_format={
+                        "type": "text",
+                        "mime_type": "application/json",
+                        "schema": schema_model.model_json_schema(),
+                    },
                 )
-                continue
-            raise AutomationHTTPMixinError(f"Gemini API 호출 실패: {exc}") from exc
+                break
+            except Exception as exc:
+                last_error = exc
+                has_more_attempts = idx + 1 < len(candidates) or round_idx + 1 < max_rounds
+                if has_more_attempts and is_retryable_model_error(exc):
+                    LOGGER.warning(
+                        "모델 %s 일시 오류(%s) -> 다음 후보로 전환합니다.",
+                        candidate_model,
+                        exc,
+                    )
+                    continue
+                raise AutomationHTTPMixinError(f"Gemini API 호출 실패: {exc}") from exc
+        if interaction is not None:
+            break
 
     if interaction is None:
         raise AutomationHTTPMixinError(f"Gemini API 호출 실패: {last_error}")

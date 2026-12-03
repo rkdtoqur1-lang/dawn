@@ -2,8 +2,8 @@ name: Daily Antigravity Tip & English Speaking
 
 on:
   schedule:
-    # 매일 한국시간(KST, UTC+9) 오전 07:15 = 전날 UTC 22:15
-    - cron: "15 22 * * *"
+    # 매일 한국시간(KST, UTC+9) 오전 06:11 = 전날 UTC 21:11
+    - cron: "11 21 * * *"
   workflow_dispatch:
     inputs:
       day_index:
@@ -44,7 +44,7 @@ jobs:
         env:
           PYTHONPATH: src
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-argon' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
           NOTION_DAILY_DATABASE_ID: ${{ secrets.NOTION_DAILY_DATABASE_ID }}

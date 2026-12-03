@@ -2,8 +2,8 @@ name: Semi Job Radar
 
 on:
   schedule:
-    # 매주 화·금 한국시간(KST, UTC+9) 오전 08:00 = 월·목 UTC 23:00
-    - cron: "0 23 * * 1,4"
+    # 매일 한국시간(KST, UTC+9) 오전 06:14 = 전날 UTC 21:14 (기존 Notion 등록 공고는 중복 제외)
+    - cron: "14 21 * * *"
   workflow_dispatch:
     inputs:
       min_fit_score:
@@ -45,7 +45,7 @@ jobs:
         env:
           PYTHONPATH: src
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-argon' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
           NOTION_JOBS_DATABASE_ID: ${{ secrets.NOTION_JOBS_DATABASE_ID }}

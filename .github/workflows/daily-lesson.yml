@@ -2,11 +2,11 @@ name: Daily Semi & Test Visual Lesson
 
 on:
   schedule:
-    # GitHub Actions 정각(:00) 혼잡 누락 방지를 위해 비정각 분산 + 백업 크론 구성
-    # 1차: 평일(월~금) 한국시간(KST) 오전 06:47 = 일~목 UTC 21:47
-    - cron: "47 21 * * 0-4"
-    # 2차 백업: 평일(월~금) 한국시간(KST) 오전 07:17 = 일~목 UTC 22:17 (이미 생성됐으면 자동 스킵)
-    - cron: "17 22 * * 0-4"
+    # GitHub Actions 정각(:00) 혼잡 누락 방지를 위해 아침 6시대 비정각 분산 + 백업 크론 구성
+    # 1차: 평일(월~금) 한국시간(KST) 오전 06:03 = 일~목 UTC 21:03
+    - cron: "3 21 * * 0-4"
+    # 2차 백업: 평일(월~금) 한국시간(KST) 오전 06:23 = 일~목 UTC 21:23 (이미 생성됐으면 자동 스킵)
+    - cron: "23 21 * * 0-4"
   workflow_dispatch:
     inputs:
       lesson_number:
@@ -57,7 +57,7 @@ jobs:
         env:
           PYTHONPATH: src
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-argon' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
         run: |
           if [ -n "${{ inputs.lesson_number }}" ]; then
             uv run python scripts/generate_daily_lesson.py --lesson-number "${{ inputs.lesson_number }}"
