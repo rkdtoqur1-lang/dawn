@@ -1,0 +1,59 @@
+name: Daily Antigravity Tip & English Speaking
+
+on:
+  schedule:
+    # 매일 한국시간(KST, UTC+9) 오전 07:15 = 전날 UTC 22:15
+    - cron: "15 22 * * *"
+  workflow_dispatch:
+    inputs:
+      day_index:
+        description: "특정 팁/스피킹 인덱스 테스트 (비워두면 오늘 날짜 기준 자동 순환)"
+        required: false
+        type: string
+      dry_run:
+        description: "Gemini API 없이 샘플 생성 테스트"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "daily-coach"
+  cancel-in-progress: false
+
+jobs:
+  daily-coach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --python 3.12
+
+      - name: Generate daily Antigravity tip and English speaking drill
+        env:
+          PYTHONPATH: src
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-argon' }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+          NOTION_DAILY_DATABASE_ID: ${{ secrets.NOTION_DAILY_DATABASE_ID }}
+        run: |
+          ARGS="--notion-optional"
+          if [ -n "${{ inputs.day_index }}" ]; then
+            ARGS="$ARGS --day-index ${{ inputs.day_index }}"
+          fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          uv run python scripts/generate_daily_coach.py $ARGS

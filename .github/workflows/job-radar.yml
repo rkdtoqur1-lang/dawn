@@ -1,0 +1,59 @@
+name: Semi Job Radar
+
+on:
+  schedule:
+    # 매주 화·금 한국시간(KST, UTC+9) 오전 08:00 = 월·목 UTC 23:00
+    - cron: "0 23 * * 1,4"
+  workflow_dispatch:
+    inputs:
+      min_fit_score:
+        description: "Notion 등록 최소 적합도 점수 (기본값 65)"
+        required: false
+        default: "65"
+        type: string
+      dry_run:
+        description: "Gemini API 없이 샘플 평가 테스트"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "semi-job-radar"
+  cancel-in-progress: false
+
+jobs:
+  job-radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --python 3.12
+
+      - name: Evaluate matching job openings and publish to Notion
+        env:
+          PYTHONPATH: src
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-argon' }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+          NOTION_JOBS_DATABASE_ID: ${{ secrets.NOTION_JOBS_DATABASE_ID }}
+          JOB_TARGETS_JSON: ${{ secrets.JOB_TARGETS_JSON }}
+          JOB_PROFILE_PROMPT: ${{ vars.JOB_PROFILE_PROMPT }}
+        run: |
+          ARGS="--min-fit-score ${{ inputs.min_fit_score || '65' }} --notion-optional"
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          uv run python scripts/run_job_radar.py $ARGS

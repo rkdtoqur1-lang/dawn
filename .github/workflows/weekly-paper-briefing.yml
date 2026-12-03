@@ -1,0 +1,94 @@
+name: Weekly Semi Paper Briefing
+
+on:
+  schedule:
+    # 매주 월요일 한국시간(KST, UTC+9) 오전 07:00 = 일요일 UTC 22:00
+    - cron: "0 22 * * 0"
+  workflow_dispatch:
+    inputs:
+      lookback_days:
+        description: "최근 며칠 이내 논문을 수집할지 지정 (기본값 7)"
+        required: false
+        default: "7"
+        type: string
+      max_papers:
+        description: "선별할 최대 논문 수 (기본값 5)"
+        required: false
+        default: "5"
+        type: string
+      dry_run:
+        description: "Gemini API 없이 샘플 브리핑 생성 테스트"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: "weekly-paper-briefing"
+  cancel-in-progress: false
+
+jobs:
+  weekly-briefing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --python 3.12
+
+      - name: Generate weekly paper briefing and publish to Notion (if configured)
+        env:
+          PYTHONPATH: src
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-argon' }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+        run: |
+          ARGS="--lookback-days ${{ inputs.lookback_days || '7' }} --max-papers ${{ inputs.max_papers || '5' }} --notion-optional"
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          uv run python scripts/generate_weekly_briefing.py $ARGS \
+            --reference-url "${{ github.server_url }}/${{ github.repository }}/tree/main/knowledge/briefings"
+
+      - name: Create or update draft Pull Request in knowledge/briefings
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -z "$(git status --porcelain knowledge/briefings)" ]; then
+            echo "새로 생성된 브리핑 파일이 없습니다."
+            exit 0
+          fi
+
+          TODAY_KST=$(TZ=Asia/Seoul date +%Y-%m-%d)
+          BRANCH_NAME="briefing/weekly-${TODAY_KST}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH_NAME"
+          git add knowledge/briefings
+          git commit -m "docs: ${TODAY_KST} 주간 반도체·SiC·메모리 논문 브리핑 추가"
+          git push -u origin "$BRANCH_NAME" --force-with-lease
+
+          EXISTING_PR=$(gh pr list --head "$BRANCH_NAME" --state open --json number --jq '.[0].number // ""')
+          if [ -z "$EXISTING_PR" ]; then
+            gh pr create \
+              --draft \
+              --base main \
+              --head "$BRANCH_NAME" \
+              --title "docs: ${TODAY_KST} 주간 반도체·SiC·메모리 논문 브리핑" \
+              --body "매주 월요일 자동 생성된 arXiv(cond-mat.mtrl-sci, physics.app-ph) 기반 반도체·SiC·메모리 논문 브리핑 초안입니다."
+          else
+            echo "기존 초안 PR #${EXISTING_PR} 브랜치가 업데이트되었습니다."
+          fi

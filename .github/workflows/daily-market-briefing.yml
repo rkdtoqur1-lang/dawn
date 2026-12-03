@@ -1,0 +1,53 @@
+name: Daily US & KR Market Briefing
+
+on:
+  schedule:
+    # 평일(월~금) 한국시간(KST, UTC+9) 오전 07:30 = 일~목 UTC 22:30
+    - cron: "30 22 * * 0-4"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Gemini API 없이 샘플 시황 요약 테스트"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "daily-market-briefing"
+  cancel-in-progress: false
+
+jobs:
+  market-briefing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --python 3.12
+
+      - name: Generate US/KR market morning summary and publish to Notion
+        env:
+          PYTHONPATH: src
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-argon' }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+          NOTION_STOCKS_DATABASE_ID: ${{ secrets.NOTION_STOCKS_DATABASE_ID }}
+          MARKET_WATCHLIST_JSON: ${{ vars.MARKET_WATCHLIST_JSON }}
+        run: |
+          ARGS="--notion-optional"
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          uv run python scripts/generate_market_briefing.py $ARGS
