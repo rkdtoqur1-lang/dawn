@@ -7,11 +7,14 @@ import logging
 import os
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
+from datetime import datetime
 from typing import Protocol
 
 from pydantic import BaseModel, Field, field_validator
 
+from semi_study.generator import KST
 from semi_study.paper_briefing import WeeklyPaperBriefing
 
 LOGGER = logging.getLogger(__name__)
@@ -21,6 +24,7 @@ DEFAULT_NOTION_VERSION = "2022-06-28"
 REQUEST_TIMEOUT_SEC = 30.0
 MAX_BLOCKS_PER_REQUEST = 100
 MAX_RICH_TEXT_LENGTH = 1900
+WEEKDAYS_KO: tuple[str, ...] = ("월", "화", "수", "목", "금", "토", "일")
 
 _HEX32_PATTERN = re.compile(r"([0-9a-fA-F]{32})")
 _UUID_HYPHEN_PATTERN = re.compile(
@@ -463,16 +467,63 @@ def build_briefing_blocks(briefing: WeeklyPaperBriefing) -> list[dict[str, objec
     return blocks
 
 
-def _create_hub_child_database(
-    page_id: str,
+def format_daily_page_title(entry_date: str) -> str:
+    """YYYY-MM-DD 날짜 문자열을 'YYYY-MM-DD (요일)' 형태의 일별 페이지 제목으로 변환한다."""
+    cleaned = entry_date.strip()
+    try:
+        dt = datetime.strptime(cleaned, "%Y-%m-%d")
+        return f"{cleaned} ({WEEKDAYS_KO[dt.weekday()]})"
+    except ValueError:
+        now = datetime.now(KST)
+        return f"{now.strftime('%Y-%m-%d')} ({WEEKDAYS_KO[now.weekday()]})"
+
+
+def _list_child_blocks(
+    parent_id: str,
     *,
     headers: dict[str, str],
     executor: _NotionRequestExecutor,
+    max_pages: int = 5,
+) -> list[dict[str, object]]:
+    """Notion 페이지/블록의 하위 블록 목록을 페이지네이션해 조회한다."""
+    all_blocks: list[dict[str, object]] = []
+    cursor: str | None = None
+
+    for _ in range(max_pages):
+        query = "page_size=100"
+        if cursor:
+            query += f"&start_cursor={urllib.parse.quote(cursor, safe='')}"
+        resp = executor(
+            "GET",
+            f"{NOTION_API_BASE}/blocks/{parent_id}/children?{query}",
+            headers=headers,
+            payload=None,
+            timeout=REQUEST_TIMEOUT_SEC,
+        )
+        results = resp.get("results")
+        if isinstance(results, list):
+            all_blocks.extend(item for item in results if isinstance(item, dict))
+        if not resp.get("has_more"):
+            break
+        raw_next = resp.get("next_cursor")
+        cursor = str(raw_next).strip() if raw_next else None
+        if not cursor:
+            break
+
+    return all_blocks
+
+
+def _create_hub_child_database(
+    page_id: str,
+    *,
+    db_title: str = "Semi Study & Career Hub",
+    headers: dict[str, str],
+    executor: _NotionRequestExecutor,
 ) -> tuple[str, dict[str, object]]:
-    """Notion 일반 페이지 아래에 자동화 통합 데이터베이스를 생성하고 (id, properties)를 반환한다."""
+    """Notion 페이지 아래에 통합 브리핑 데이터베이스를 생성하고 (id, properties)를 반환한다."""
     payload: dict[str, object] = {
         "parent": {"type": "page_id", "page_id": page_id},
-        "title": [{"type": "text", "text": {"content": "Semi Study & Career Hub"}}],
+        "title": [{"type": "text", "text": {"content": db_title}}],
         "properties": {
             "이름": {"title": {}},
             "날짜": {"date": {}},
@@ -504,19 +555,90 @@ def _create_hub_child_database(
             "Notion 페이지 내부에 하위 데이터베이스를 자동 생성하지 못했습니다."
         )
     LOGGER.info(
-        "Notion 페이지(%s) 아래 통합 데이터베이스 자동 생성 완료 -> %s", page_id, created_id
+        "Notion 페이지(%s) 아래 데이터베이스 '%s' 생성 완료 -> %s",
+        page_id,
+        db_title,
+        created_id,
     )
     return created_id, created_props
+
+
+def _find_or_create_daily_page(
+    root_page_id: str,
+    daily_title: str,
+    *,
+    headers: dict[str, str],
+    executor: _NotionRequestExecutor,
+) -> tuple[str, bool]:
+    """루트 페이지 아래에서 날짜·요일별 하위 페이지('YYYY-MM-DD (요일)')를 찾거나 생성한다."""
+    child_blocks = _list_child_blocks(root_page_id, headers=headers, executor=executor)
+    for block in child_blocks:
+        if block.get("type") != "child_page":
+            continue
+        child_meta = block.get("child_page")
+        title_text = (
+            str(child_meta.get("title", "")).strip() if isinstance(child_meta, dict) else ""
+        )
+        block_id = str(block.get("id", "")).strip()
+        if title_text == daily_title and block_id:
+            LOGGER.info("기존 일별 Notion 페이지 발견 -> '%s' (%s)", daily_title, block_id)
+            return block_id, False
+
+    created_page = executor(
+        "POST",
+        f"{NOTION_API_BASE}/pages",
+        headers=headers,
+        payload={
+            "parent": {"type": "page_id", "page_id": root_page_id},
+            "icon": {"type": "emoji", "emoji": "📅"},
+            "properties": {
+                "title": {"title": [_rich_text(daily_title)]},
+            },
+        },
+        timeout=REQUEST_TIMEOUT_SEC,
+    )
+    daily_page_id = str(created_page.get("id", "")).strip()
+    if not daily_page_id:
+        raise NotionPublishError(f"일별 Notion 페이지('{daily_title}') 생성에 실패했습니다.")
+    LOGGER.info("신규 일별 Notion 페이지 생성 완료 -> '%s' (%s)", daily_title, daily_page_id)
+    return daily_page_id, True
+
+
+def _find_first_child_database(
+    page_id: str,
+    *,
+    headers: dict[str, str],
+    executor: _NotionRequestExecutor,
+) -> tuple[str, dict[str, object]] | None:
+    """페이지 내부의 첫 번째 child_database 블록을 찾아 (db_id, properties)를 반환한다."""
+    child_blocks = _list_child_blocks(page_id, headers=headers, executor=executor, max_pages=2)
+    for block in child_blocks:
+        if block.get("type") != "child_database":
+            continue
+        child_id = str(block.get("id", "")).strip()
+        if not child_id:
+            continue
+        child_meta = executor(
+            "GET",
+            f"{NOTION_API_BASE}/databases/{child_id}",
+            headers=headers,
+            payload=None,
+            timeout=REQUEST_TIMEOUT_SEC,
+        )
+        child_props = child_meta.get("properties")
+        if isinstance(child_props, dict):
+            return child_id, child_props
+    return None
 
 
 def _resolve_database_and_schema(
     config: NotionConfig,
     *,
+    entry_date: str,
     headers: dict[str, str],
     executor: _NotionRequestExecutor,
-    create_if_page_missing_db: bool = True,
 ) -> tuple[str, dict[str, object]]:
-    """대상 ID가 데이터베이스면 스키마를 반환하고, 일반 페이지면 하위 DB를 찾거나 생성한다."""
+    """대상 ID가 데이터베이스면 스키마를 반환하고, 일반 페이지면 날짜·요일별 하위 페이지와 DB를 찾거나 생성한다."""
     db_url = f"{NOTION_API_BASE}/databases/{config.database_id}"
     LOGGER.info("Notion 데이터베이스 스키마 조회: %s", config.database_id)
     try:
@@ -527,39 +649,30 @@ def _resolve_database_and_schema(
         err_lower = str(exc).lower()
         if "is a page" not in err_lower and "not a database" not in err_lower:
             raise
+        daily_title = format_daily_page_title(entry_date)
         LOGGER.info(
-            "NOTION_DATABASE_ID(%s)가 일반 페이지로 확인되어 하위 데이터베이스를 탐색합니다.",
+            "NOTION_DATABASE_ID(%s)가 루트 페이지로 확인되어 '%s' 하위 페이지/DB를 사용합니다.",
             config.database_id,
+            daily_title,
         )
-        children_resp = executor(
-            "GET",
-            f"{NOTION_API_BASE}/blocks/{config.database_id}/children?page_size=100",
+        daily_page_id, is_new_page = _find_or_create_daily_page(
+            config.database_id,
+            daily_title,
             headers=headers,
-            payload=None,
-            timeout=REQUEST_TIMEOUT_SEC,
+            executor=executor,
         )
-        child_blocks = children_resp.get("results")
-        if isinstance(child_blocks, list):
-            for block in child_blocks:
-                if isinstance(block, dict) and block.get("type") == "child_database":
-                    child_id = str(block.get("id", "")).strip()
-                    if child_id:
-                        child_meta = executor(
-                            "GET",
-                            f"{NOTION_API_BASE}/databases/{child_id}",
-                            headers=headers,
-                            payload=None,
-                            timeout=REQUEST_TIMEOUT_SEC,
-                        )
-                        child_props = child_meta.get("properties")
-                        if isinstance(child_props, dict):
-                            LOGGER.info("기존 하위 데이터베이스 발견 -> %s", child_id)
-                            return child_id, child_props
+        if not is_new_page:
+            existing_db = _find_first_child_database(
+                daily_page_id,
+                headers=headers,
+                executor=executor,
+            )
+            if existing_db is not None:
+                return existing_db
 
-        if not create_if_page_missing_db:
-            raise NotionPublishError("페이지 내에 기존 하위 데이터베이스가 아직 없습니다.") from exc
         return _create_hub_child_database(
-            config.database_id,
+            daily_page_id,
+            db_title=f"{daily_title} 브리핑",
             headers=headers,
             executor=executor,
         )
@@ -572,61 +685,15 @@ def _resolve_database_and_schema(
     return config.database_id, raw_props
 
 
-def query_recent_database_entries(
-    config: NotionConfig,
-    *,
-    page_size: int = 100,
-    request_executor: _NotionRequestExecutor | None = None,
-) -> tuple[set[str], set[str]]:
-    """Notion 데이터베이스의 최근 페이지에서 기존 제목과 URL 집합을 조회한다.
-
-    Args:
-        config: Notion 설정.
-        page_size: 조회할 최대 페이지 수 (최대 100).
-        request_executor: 테스트용 HTTP 요청 실행기.
-
-    Returns:
-        (기존 제목 집합, 기존 URL 집합) 튜플.
-    """
-    executor = request_executor or _default_notion_request
-    headers = _build_headers(config)
-
-    try:
-        query_url = f"{NOTION_API_BASE}/databases/{config.database_id}/query"
-        try:
-            response = executor(
-                "POST",
-                query_url,
-                headers=headers,
-                payload={"page_size": min(max(page_size, 1), 100)},
-                timeout=REQUEST_TIMEOUT_SEC,
-            )
-        except NotionPublishError as exc:
-            err_lower = str(exc).lower()
-            if "is a page" not in err_lower and "not a database" not in err_lower:
-                raise
-            target_db_id, _ = _resolve_database_and_schema(
-                config,
-                headers=headers,
-                executor=executor,
-                create_if_page_missing_db=False,
-            )
-            response = executor(
-                "POST",
-                f"{NOTION_API_BASE}/databases/{target_db_id}/query",
-                headers=headers,
-                payload={"page_size": min(max(page_size, 1), 100)},
-                timeout=REQUEST_TIMEOUT_SEC,
-            )
-    except NotionPublishError as exc:
-        LOGGER.warning("Notion 기존 항목 중복 조회 건너뜀: %s", exc)
-        return set(), set()
-
-    titles: set[str] = set()
-    urls: set[str] = set()
+def _extract_entries_from_query_response(
+    response: dict[str, object],
+    titles: set[str],
+    urls: set[str],
+) -> None:
+    """Notion databases/query 응답에서 제목과 URL을 추출해 집합에 추가한다."""
     results = response.get("results")
     if not isinstance(results, list):
-        return titles, urls
+        return
 
     for page in results:
         if not isinstance(page, dict):
@@ -653,6 +720,93 @@ def query_recent_database_entries(
                     if joined:
                         titles.add(joined)
 
+
+def query_recent_database_entries(
+    config: NotionConfig,
+    *,
+    page_size: int = 100,
+    request_executor: _NotionRequestExecutor | None = None,
+) -> tuple[set[str], set[str]]:
+    """Notion 데이터베이스(또는 루트 페이지 내 최근 일별 DB들)에서 기존 제목과 URL 집합을 조회한다.
+
+    Args:
+        config: Notion 설정.
+        page_size: 조회할 최대 페이지 수 (최대 100).
+        request_executor: 테스트용 HTTP 요청 실행기.
+
+    Returns:
+        (기존 제목 집합, 기존 URL 집합) 튜플.
+    """
+    executor = request_executor or _default_notion_request
+    headers = _build_headers(config)
+    clamped_size = min(max(page_size, 1), 100)
+    titles: set[str] = set()
+    urls: set[str] = set()
+
+    try:
+        query_url = f"{NOTION_API_BASE}/databases/{config.database_id}/query"
+        try:
+            response = executor(
+                "POST",
+                query_url,
+                headers=headers,
+                payload={"page_size": clamped_size},
+                timeout=REQUEST_TIMEOUT_SEC,
+            )
+            _extract_entries_from_query_response(response, titles, urls)
+            return titles, urls
+        except NotionPublishError as exc:
+            err_lower = str(exc).lower()
+            if "is a page" not in err_lower and "not a database" not in err_lower:
+                raise
+
+            # 루트 페이지인 경우: 직접 하위 DB와 최근 7개 일별 페이지 내 DB를 함께 조회해 중복을 방지한다.
+            root_children = _list_child_blocks(
+                config.database_id,
+                headers=headers,
+                executor=executor,
+            )
+            db_ids_to_scan: list[str] = []
+            daily_pages: list[tuple[str, str]] = []
+            for block in root_children:
+                b_type = block.get("type")
+                b_id = str(block.get("id", "")).strip()
+                if not b_id:
+                    continue
+                if b_type == "child_database":
+                    db_ids_to_scan.append(b_id)
+                elif b_type == "child_page":
+                    child_meta = block.get("child_page")
+                    title_text = (
+                        str(child_meta.get("title", "")).strip()
+                        if isinstance(child_meta, dict)
+                        else ""
+                    )
+                    daily_pages.append((title_text, b_id))
+
+            daily_pages.sort(key=lambda item: item[0], reverse=True)
+            for _, page_id in daily_pages[:7]:
+                found_db = _find_first_child_database(
+                    page_id,
+                    headers=headers,
+                    executor=executor,
+                )
+                if found_db is not None:
+                    db_ids_to_scan.append(found_db[0])
+
+            for db_id in db_ids_to_scan:
+                resp = executor(
+                    "POST",
+                    f"{NOTION_API_BASE}/databases/{db_id}/query",
+                    headers=headers,
+                    payload={"page_size": clamped_size},
+                    timeout=REQUEST_TIMEOUT_SEC,
+                )
+                _extract_entries_from_query_response(resp, titles, urls)
+    except NotionPublishError as exc:
+        LOGGER.warning("Notion 기존 항목 중복 조회 건너뜀: %s", exc)
+        return set(), set()
+
     return titles, urls
 
 
@@ -667,7 +821,7 @@ def publish_notion_page(
     reference_url: str = "",
     request_executor: _NotionRequestExecutor | None = None,
 ) -> str:
-    """임의의 자동화 결과를 Notion 데이터베이스의 새 페이지로 발행한다.
+    """임의의 자동화 결과를 Notion 데이터베이스(또는 일별 페이지 하위 DB)의 새 페이지로 발행한다.
 
     Args:
         config: Notion API 토큰 및 데이터베이스 설정.
@@ -690,9 +844,9 @@ def publish_notion_page(
 
     target_db_id, raw_props = _resolve_database_and_schema(
         config,
+        entry_date=entry_date,
         headers=headers,
         executor=executor,
-        create_if_page_missing_db=True,
     )
 
     properties = build_entry_properties(

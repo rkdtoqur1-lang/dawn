@@ -40,6 +40,7 @@ from semi_study.market_briefing import (
 from semi_study.notion_publisher import (
     NotionConfig,
     NotionPublishError,
+    format_daily_page_title,
     publish_notion_page,
     query_recent_database_entries,
 )
@@ -127,14 +128,18 @@ def test_notion_config_override_and_query_dedup(monkeypatch: pytest.MonkeyPatch)
     assert "https://example.com/jobs/1" in urls
 
 
-def test_notion_page_id_auto_creates_and_uses_child_database() -> None:
-    """NOTION_DATABASE_ID에 일반 페이지 ID가 들어왔을 때 하위 DB를 자동 생성·발행하는지 검증한다."""
-    calls: list[tuple[str, str]] = []
+def test_notion_page_id_creates_and_reuses_daily_page_and_db() -> None:
+    """루트 페이지 ID 사용 시 날짜·요일별 페이지('YYYY-MM-DD (요일)')와 하위 DB를 자동 생성·재사용하는지 검증한다."""
+    assert format_daily_page_title("2026-12-03") == "2026-12-03 (목)"
     created_schema = {
         "이름": {"type": "title", "title": {}},
         "날짜": {"type": "date", "date": {}},
         "유형": {"type": "select", "select": {}},
+        "링크": {"type": "url", "url": {}},
     }
+    daily_page_exists = False
+    db_created = False
+    calls: list[tuple[str, str]] = []
 
     def fake_executor(
         method: str,
@@ -144,34 +149,95 @@ def test_notion_page_id_auto_creates_and_uses_child_database() -> None:
         payload: dict[str, object] | None,
         timeout: float,
     ) -> dict[str, object]:
+        nonlocal daily_page_exists, db_created
         del headers, timeout
         calls.append((method, url))
         if method == "GET" and url.endswith("/databases/42b42a4d-d5ee-80ba-b68a-f53c8e53f9fb"):
             raise NotionPublishError(
                 'Notion API 요청 실패 -> HTTP 400: {"code":"validation_error","message":"Provided ID is a page, not a database."}'
             )
+        if method == "POST" and url.endswith(
+            "/databases/42b42a4d-d5ee-80ba-b68a-f53c8e53f9fb/query"
+        ):
+            raise NotionPublishError(
+                'Notion API 요청 실패 -> HTTP 400: {"code":"validation_error","message":"Provided ID is a page, not a database."}'
+            )
         if method == "GET" and "/blocks/42b42a4d-d5ee-80ba-b68a-f53c8e53f9fb/children" in url:
-            return {"results": []}
+            if daily_page_exists:
+                return {
+                    "results": [
+                        {
+                            "id": "daily-page-1",
+                            "type": "child_page",
+                            "child_page": {"title": "2026-12-03 (목)"},
+                        }
+                    ],
+                    "has_more": False,
+                }
+            return {"results": [], "has_more": False}
+        if method == "GET" and "/blocks/daily-page-1/children" in url:
+            return {
+                "results": [{"id": "child-db-999", "type": "child_database"}],
+                "has_more": False,
+            }
+        if method == "GET" and url.endswith("/databases/child-db-999"):
+            return {"id": "child-db-999", "properties": created_schema}
         if method == "POST" and url.endswith("/databases"):
             assert payload is not None
+            assert payload["parent"] == {"type": "page_id", "page_id": "daily-page-1"}
+            db_created = True
             return {"id": "child-db-999", "properties": created_schema}
+        if method == "POST" and url.endswith("/databases/child-db-999/query"):
+            return {
+                "results": [
+                    {
+                        "properties": {
+                            "이름": {"type": "title", "title": [{"plain_text": "기존 항목"}]},
+                            "링크": {"type": "url", "url": "https://example.com/jobs/dup"},
+                        }
+                    }
+                ]
+            }
         if method == "POST" and url.endswith("/pages"):
             assert payload is not None
-            assert payload["parent"] == {"database_id": "child-db-999"}
-            return {"id": "page-abc", "url": "https://www.notion.so/page-abc"}
+            parent = payload["parent"]
+            if parent == {"type": "page_id", "page_id": "42b42a4d-d5ee-80ba-b68a-f53c8e53f9fb"}:
+                daily_page_exists = True
+                return {"id": "daily-page-1"}
+            assert parent == {"database_id": "child-db-999"}
+            return {"id": "row-abc", "url": "https://www.notion.so/row-abc"}
         raise AssertionError(f"예상치 못한 요청: {method} {url}")
 
     cfg = NotionConfig(token="secret_t", database_id="42b42a4dd5ee80bab68af53c8e53f9fb")
-    page_url = publish_notion_page(
+    first_url = publish_notion_page(
         cfg,
-        title="테스트 제목",
+        title="첫 번째 항목",
         entry_date="2026-12-03",
         category="주식 모닝",
         blocks=[],
         request_executor=fake_executor,
     )
-    assert page_url == "https://www.notion.so/page-abc"
-    assert ("POST", "https://api.notion.com/v1/databases") in calls
+    assert first_url == "https://www.notion.so/row-abc"
+    assert daily_page_exists and db_created
+
+    # 같은 날짜로 두 번째 호출 시 새 일별 페이지나 새 DB를 중복 생성하지 않고 기존 child-db-999에 추가해야 한다.
+    db_create_count_before = sum(1 for m, u in calls if m == "POST" and u.endswith("/databases"))
+    second_url = publish_notion_page(
+        cfg,
+        title="두 번째 항목",
+        entry_date="2026-12-03",
+        category="AI 팁 & 영어",
+        blocks=[],
+        request_executor=fake_executor,
+    )
+    assert second_url == "https://www.notion.so/row-abc"
+    db_create_count_after = sum(1 for m, u in calls if m == "POST" and u.endswith("/databases"))
+    assert db_create_count_after == db_create_count_before == 1
+
+    # 루트 페이지 기준 중복 URL 조회가 일별 페이지 내 DB까지 탐색하는지 검증한다.
+    titles, urls = query_recent_database_entries(cfg, request_executor=fake_executor)
+    assert "기존 항목" in titles
+    assert "https://example.com/jobs/dup" in urls
 
 
 def test_actions_healthcheck_reports_failed_steps() -> None:
