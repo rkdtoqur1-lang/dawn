@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-03T10:57:20+09:00",
+  "updated_at": "2026-12-04T19:39:25+09:00",
   "lessons": [
     {
       "lesson_number": 2,
@@ -236,6 +236,126 @@
           ],
           "answer_index": 2,
           "explanation": "Settling Time을 0으로 없애면 커패시턴스 충전 과도현상(Transient)으로 인해 오측정 및 전압 오버슈트에 의한 Arcing 위험이 가중됩니다."
+        }
+      ]
+    },
+    {
+      "lesson_number": 4,
+      "stage": "2단계 · 신뢰성 · 동적 · 수율",
+      "title": "Wafer DC 너머: KGD, Bipolar Degradation(BPD) & Dynamic(DPT)·UIS",
+      "summary": "DC Test(V_th, R_ds(on), BV_dss)를 완벽히 통과한 Power MOSFET/SiC 소자라 할지라도, 동적 스위칭 환경이나 바디 다이오드(Body Diode) 통전 조건에서는 BPD(Basal Plane Dislocation) 확장 및 UIS 에너지 집중으로 파괴될 수 있습니다. 본 강좌에서는 모듈 패키징 이전 단계에서 수율과 신뢰성을 극대화하기 위한 KGD(Known Good Die) 동적 스크리닝 전략과 BPD·DPT·UIS 트러블슈팅 체계를 심층 다룹니다.",
+      "published_date": "2026-12-04",
+      "tags": [
+        "KGD",
+        "BPD",
+        "Stacking Fault",
+        "Double Pulse Test",
+        "UIS",
+        "Short-Circuit t_sc"
+      ],
+      "key_metrics": [
+        {
+          "label": "BPD V_sd Drift Lim.",
+          "value": "ΔV_sd < 50mV",
+          "note": "High I_f Stress 후 Body Diode 전방향 전압 변동 폭 (SSF 증식 여부 검출)"
+        },
+        {
+          "label": "DPT V_ds Peak Overshoot",
+          "value": "< 1.25 × V_dd",
+          "note": "기동 기폐 L_s에 의한 스위칭 턴오프 서지 전압 마진 및 Dynamic R_ds(on) 트래킹"
+        },
+        {
+          "label": "Short-Circuit Withstand",
+          "value": "t_sc = 2.0 ~ 3.0 µs",
+          "note": "SiC MOSFET ATE 단락 전류 견딤 시간 (Gate-Off 전 열화 파열 유무 측정)"
+        }
+      ],
+      "diagram": {
+        "title": "Body Diode BPD 확장 구조 및 Dynamic Pulse Test(DPT) 파형 도식",
+        "caption": "좌: Body Diode 정방향 통전 시 기저면 전위(BPD)가 숄클리 적층 결함(SSF)으로 확장되어 R_ds(on) 상승 유발 / 우: DPT 구동 시 턴오프 V_ds 서지 오버슈트 및 턴온 I_d 역회복 피크 전류 파형",
+        "svg_markup": "<svg viewBox=\"0 0 640 320\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"640\" height=\"320\" fill=\"#0f172a\" rx=\"8\"/><g transform=\"translate(15,20)\"><rect width=\"295\" height=\"280\" fill=\"#1e293b\" stroke=\"#334155\" stroke-width=\"1.5\" rx=\"6\"/><text x=\"147\" y=\"22\" fill=\"#38bdf8\" font-size=\"13\" font-weight=\"bold\" text-anchor=\"middle\">SiC Body Diode &amp; BPD-SSF Growth</text><rect x=\"25\" y=\"45\" width=\"245\" height=\"28\" fill=\"#0284c7\" opacity=\"0.8\" rx=\"3\"/><text x=\"147\" y=\"63\" fill=\"#ffffff\" font-size=\"11\" text-anchor=\"middle\">P+ Source / P-Body Junction</text><rect x=\"25\" y=\"78\" width=\"245\" height=\"120\" fill=\"#0369a1\" opacity=\"0.5\" rx=\"3\"/><text x=\"147\" y=\"98\" fill=\"#93c5fd\" font-size=\"11\" text-anchor=\"middle\">N- Drift Region (Epitaxial Layer)</text><line x1=\"45\" y1=\"145\" x2=\"250\" y2=\"145\" stroke=\"#ef4444\" stroke-width=\"2.5\" stroke-dasharray=\"4,3\"/><circle cx=\"75\" cy=\"145\" r=\"4\" fill=\"#f59e0b\"/><circle cx=\"145\" cy=\"145\" r=\"4\" fill=\"#f59e0b\"/><circle cx=\"215\" cy=\"145\" r=\"4\" fill=\"#f59e0b\"/><text x=\"147\" y=\"135\" fill=\"#fbbf24\" font-size=\"10\" font-weight=\"bold\" text-anchor=\"middle\">Basal Plane Dislocation (BPD)</text><polygon points=\"60,147 130,178 230,178 160,147\" fill=\"#dc2626\" opacity=\"0.45\" stroke=\"#ef4444\" stroke-width=\"1\"/><text x=\"145\" y=\"167\" fill=\"#fca5a5\" font-size=\"9\" font-weight=\"bold\" text-anchor=\"middle\">Shockley Stacking Fault (SSF)</text><path d=\"M 147 48 L 147 73\" stroke=\"#10b981\" stroke-width=\"2.5\" marker-end=\"url(#arrow)\"/><text x=\"160\" y=\"60\" fill=\"#34d399\" font-size=\"10\" font-weight=\"bold\">I_f (Recombination E_g)</text><rect x=\"25\" y=\"203\" width=\"245\" height=\"25\" fill=\"#1e3a5f\" rx=\"3\"/><text x=\"147\" y=\"220\" fill=\"#94a3b8\" font-size=\"11\" text-anchor=\"middle\">N+ Substrate</text><rect x=\"25\" y=\"238\" width=\"245\" height=\"32\" fill=\"#0f172a\" stroke=\"#f59e0b\" stroke-width=\"1\" rx=\"4\"/><text x=\"147\" y=\"252\" fill=\"#fef3c7\" font-size=\"9.5\" text-anchor=\"middle\">Impact: V_sd ↑ Drift, R_ds(on) Degradation</text><text x=\"147\" y=\"264\" fill=\"#f59e0b\" font-size=\"9.5\" text-anchor=\"middle\">Wafer-level High-Current I_f Stress Screening Required</text></g><g transform=\"translate(325,20)\"><rect width=\"300\" height=\"280\" fill=\"#1e293b\" stroke=\"#334155\" stroke-width=\"1.5\" rx=\"6\"/><text x=\"150\" y=\"22\" fill=\"#38bdf8\" font-size=\"13\" font-weight=\"bold\" text-anchor=\"middle\">Double Pulse Test (DPT) Waveforms</text><line x1=\"40\" y1=\"220\" x2=\"285\" y2=\"220\" stroke=\"#64748b\" stroke-width=\"1\"/><line x1=\"40\" y1=\"45\" x2=\"40\" y2=\"225\" stroke=\"#64748b\" stroke-width=\"1\"/><path d=\"M 40,200 L 70,200 L 70,160 L 120,160 L 120,200 L 150,200 L 150,140 L 210,140 L 210,200 L 275,200\" fill=\"none\" stroke=\"#a855f7\" stroke-width=\"1.5\" stroke-dasharray=\"3,2\"/><text x=\"240\" y=\"150\" fill=\"#c084fc\" font-size=\"10\">V_gs Pulse</text><path d=\"M 40,75 L 70,75 L 75,60 L 82,195 L 87,180 L 120,180 L 125,50 L 132,205 L 138,185 L 210,185 L 215,50 L 222,200 L 275,75\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"2\"/><text x=\"215\" y=\"42\" fill=\"#38bdf8\" font-size=\"10\" font-weight=\"bold\">V_ds (Turn-off Surge)</text><line x1=\"125\" y1=\"50\" x2=\"170\" y2=\"50\" stroke=\"#ef4444\" stroke-width=\"1\" stroke-dasharray=\"2,2\"/><text x=\"175\" y=\"54\" fill=\"#fca5a5\" font-size=\"9\">V_peak = V_dd + L_s*(di/dt)</text><path d=\"M 40,215 L 70,215 L 75,215 L 80,100 L 85,130 L 120,130 L 125,75 L 132,150 L 138,125 L 210,125 L 215,70 L 225,125 L 275,215\" fill=\"none\" stroke=\"#34d399\" stroke-width=\"2\"/><text x=\"140\" y=\"80\" fill=\"#34d399\" font-size=\"10\" font-weight=\"bold\">I_d (I_rr Peak)</text><rect x=\"40\" y=\"230\" width=\"245\" height=\"38\" fill=\"#0f172a\" stroke=\"#38bdf8\" stroke-width=\"1\" rx=\"4\"/><text x=\"162\" y=\"245\" fill=\"#e2e8f0\" font-size=\"9.5\" text-anchor=\"middle\">Screening Metric: E_on / E_off Switching Energy</text><text x=\"162\" y=\"259\" fill=\"#38bdf8\" font-size=\"9.5\" text-anchor=\"middle\">Dynamic R_ds(on) Trapping &amp; L_s Voltage Spike</text></g></svg>"
+      },
+      "comparison": {
+        "title": "DC Screening vs Dynamic Screening (KGD) 핵심 항목 비교",
+        "left_header": "전통적 Wafer DC Screening",
+        "right_header": "동적 KGD Screening (Dynamic/UIS/BPD)",
+        "rows": [
+          {
+            "category": "측정 조건 및 스트레스",
+            "left_detail": "정적 전압/전류 (V_th, R_ds(on), BV_dss, I_dss, I_gss)",
+            "right_detail": "고전류 pulse (Body Diode I_f), L-load 스위칭(DPT), 비전시 인덕티브(UIS)",
+            "test_impact": "DC 합격품 중 스위칭 과도 응답 특성 불량 칩 추가 걸러냄"
+          },
+          {
+            "category": "결함 검출 메커니즘",
+            "left_detail": "Gate Oxide 절연 파괴, PN 접합 누설, 단순 채널 저항 오차",
+            "right_detail": "BPD → SSF 성장(전자-홀 재결합 에너제틱), Dynamic R_ds(on) 트래핑",
+            "test_impact": "Body Diode 수십 ms High-I_f 수소/전하 이송 검증으로 ΔV_sd 스크리닝"
+          },
+          {
+            "category": "아발란체 / 단락 내성",
+            "left_detail": "BV_dss 항복 전압 지점만 측정 (Micro-ampere 수준 항복)",
+            "right_detail": "UIS 테스트로 E_as (Avalanche Energy) 및 단락 t_sc 견딤 내성 실측",
+            "test_impact": "ATE에 고전압 High-Current Inductive Pulse 하드웨어 탑재 필요"
+          },
+          {
+            "category": "모듈 패키징 최종 영향",
+            "left_detail": "모듈 조립 후 초임계 수율 확보 한계 (패키징 비용 손실 발생)",
+            "right_detail": "KGD (Known Good Die) 보증을 통해 멀티칩 모듈 수율 99.9% 이상 달성",
+            "test_impact": "Wafer 레벨 동적 프로빙 패드 손상 방지용 Needle Contact optimization 연계"
+          }
+        ]
+      },
+      "diagnostic_cases": [
+        {
+          "symptom": "Wafer DC Test 시 V_sd, R_ds(on) 규격 통과 칩이 모듈 조립 후 100시간 동적 구동 시 R_ds(on) 30% 이상 급격한 드리프트 발생",
+          "suspected_fab_cause": "SiC Epitaxial 성장 시 발생한 Basal Plane Dislocation(BPD)이 정방향 전류 통전 시 Shockley Stacking Fault(SSF)로 확장되어 전도 채널 차단",
+          "test_engineer_action": "Wafer Probe 단계에서 Body Diode 정방향 전류 스트레스(High I_f Stress, 약 10~50ms)를 인가하는 BPD 스크리닝 패턴 추가 및 ΔV_sd > 30mV 칩 PAT(Part Average Testing) Reject 처리"
+        },
+        {
+          "symptom": "DC BV_dss(>1200V) 스펙 통과품이 ATE Dynamic Switching Test (DPT) 턴오프 시 1000V 미만 서지 전압에서 파괴됨",
+          "suspected_fab_cause": "드레이트 영역 불균일 도핑 및 드리프트 층 국소 결함으로 인한 스위칭 dI/dt 과도 응답 시 Electric Field 정점 유도 파괴",
+          "test_engineer_action": "Probe Card 기계적/전기적 Parasitic Inductance(L_s) 최소화 治具 적용 후 DPT 오버슈트 Peak Clamp 스크리닝 조건 세팅 및 Dynamic R_ds(on) 연동 검사"
+        },
+        {
+          "symptom": "High-Power Inverter 모듈 응용 시 모터 역발전 과도 전압 소모 과정에서 특정 Wafer Lot 칩들이 UIS 파괴 발생",
+          "suspected_fab_cause": "P-Body 도핑 농도 불균일로 인한 Parasitic BJT Latch-up 또는 Junction Temperature 순간 급증으로 인한 열적 파수(Thermal Runaway)",
+          "test_engineer_action": "Wafer Probe 레벨에서 Single-pulse UIS(Unclamped Inductive Switching) E_as 한계 검사를 100% 칩에 실시하여 미세 래치업 유발 칩 파출"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "SiC Power MOSFET의 Body Diode 통전 시 발생하는 BPD(Basal Plane Dislocation) 열화 현상을 Wafer Level DC/동적 테스트에서 효과적으로 스크리닝하기 위한 프로시저로 가장 적절한 것은?",
+          "options": [
+            "V_gs에 음의 전압을 인가하여 Gate Oxide 절연 파괴 전압을 측정한다.",
+            "Body Diode에 정방향 고전류(I_f)를 일정 시간 스트레스로 인가한 후 ΔV_sd 변동량을 측정한다.",
+            "BV_dss 측정 시 항복 전류를 10배 높여 Junction Breakout 전압을 확증한다.",
+            "R_ds(on) 측정 온도를 -40°C로 낮추어 파열 응답을 확인한다."
+          ],
+          "answer_index": 1,
+          "explanation": "BPD는 Body Diode 정방향 통전 시 전자-홀 재결합 에너지가 격자 결함(SSF)을 성장시키는 현상이므로, High I_f 전류 스트레스 전후의 V_sd 전방향 전압 드리프트(ΔV_sd)를 측정하여 스크리닝합니다."
+        },
+        {
+          "question": "Power 소자의 KGD(Known Good Die) 보증을 위해 ATE에서 Double Pulse Test(DPT)를 수행할 때 검출하고자 하는 핵심 신뢰성 항목이 아닌 것은?",
+          "options": [
+            "스위칭 턴오프 시 래치드 인덕턴스(L_s)에 의한 Dynamic Peak Overshoot 전압 내성",
+            "스위칭 직후 갇힌 전하(Trapped Charge)로 인해 순간적으로 상승하는 Dynamic R_ds(on)",
+            "Gate 펄스 인가 시 역회복 피크 전류(I_rr Peak) 및 스위칭 손실(E_on, E_off)",
+            "Gate Oxide 층의 오랜 산화막 확산 두께 오차로 인한 정적 V_th 시프팅"
+          ],
+          "answer_index": 3,
+          "explanation": "정적 V_th 시프팅은 전통적인 DC Gate Stress/V_th 검사를 통해 스크리닝되며, DPT는 동적 스위칭 손실(E_on/E_off), 역회복 전류(I_rr), Dynamic R_ds(on), 과도 서지 오버슈트를 스크리닝하는 목적입니다."
+        },
+        {
+          "question": "모듈 조립 전 Wafer Level UIS(Unclamped Inductive Switching) 테스트 시, 인덕터 에너지 소진 과정에서 소자가 파괴되는 주된 소자 물리학적 원인은?",
+          "options": [
+            "인덕터 전류 소진 시 발생한 고전압/고전류에 의해 내부 Parasitic NPN BJT가 Latch-up되기 때문",
+            "Gate 산화막 상단에 금속 전하가 축적되어 Gate Short가 유발되기 때문",
+            "Drain 금속 전극의 일함수(Work Function)가 급격히 변화하기 때문",
+            "채널 내부의 전자 이동도(Electron Mobility)가 0으로 수렴하기 때문"
+          ],
+          "answer_index": 0,
+          "explanation": "UIS 상태에서 소자가 Avalanche 항복에 진입하면 고전압과 고전류가 동시에 인가되며, P-Body의 횡방향 저항에 의해 기생 NPN BJT의 V_be가 턴온되어 Latch-up 상태에 빠지며 열 파쇄가 발생합니다."
         }
       ]
     }
