@@ -134,6 +134,27 @@ body {
   cursor: default;
 }
 
+.nav-item-link {
+  text-decoration: none;
+  background: rgba(56, 189, 248, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.28);
+  color: #e0f2fe;
+}
+
+.nav-item-link:hover {
+  background: rgba(56, 189, 248, 0.22);
+  color: #ffffff;
+}
+
+.new-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.16);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
 .nav-num {
   font-size: 0.72rem;
   font-weight: 700;
