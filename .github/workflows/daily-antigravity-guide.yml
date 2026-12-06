@@ -1,0 +1,55 @@
+name: Daily Antigravity Master Guide Email
+
+on:
+  schedule:
+    # GitHub Actions 정각(:00) 혼잡 누락 방지를 위해 비정각 분산
+    # 매일 한국시간(KST, UTC+9) 오후 07:03 = 매일 UTC 10:03
+    - cron: "3 10 * * *"
+  workflow_dispatch:
+    inputs:
+      recipient:
+        description: "수신 이메일 주소 (기본값: rkdtoqur1@gmail.com)"
+        required: false
+        default: "rkdtoqur1@gmail.com"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "daily-antigravity-guide-email"
+  cancel-in-progress: false
+
+jobs:
+  send-antigravity-guide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --python 3.12
+
+      - name: Send Antigravity HTML guide via Gmail SMTP
+        env:
+          PYTHONPATH: src
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_APP_PASSWORD: ${{ secrets.SMTP_APP_PASSWORD }}
+          MAIL_TO: ${{ inputs.recipient || 'rkdtoqur1@gmail.com' }}
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: |
+          if [ -z "$SMTP_USERNAME" ] || [ -z "$SMTP_APP_PASSWORD" ]; then
+            echo "SMTP_USERNAME 또는 SMTP_APP_PASSWORD Secret이 설정되지 않았습니다."
+            exit 1
+          fi
+          uv run python scripts/send_antigravity_guide.py \
+            --guide-html study-site/antigravity-guide.html \
+            --site-url "$SITE_URL" \
+            --recipient "$MAIL_TO"

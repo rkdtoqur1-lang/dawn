@@ -289,6 +289,74 @@ def _send_once(
         ) from exc
 
 
+def deliver_email_message(
+    message: EmailMessage,
+    config: EmailConfig,
+    *,
+    log_label: str = "이메일",
+    smtp_factory: _SMTPFactory | None = None,
+) -> None:
+    """구성된 EmailMessage를 SMTP(SSL 465 및 STARTTLS 587 폴백)로 전송한다.
+
+    Args:
+        message: 전송할 EmailMessage 객체.
+        config: SMTP 인증 및 수신자 설정.
+        log_label: 로그 출력용 식별 문구.
+        smtp_factory: 단위 테스트용 SMTP 생성 팩토리.
+
+    Raises:
+        EmailNotificationError: 모든 연결·인증·전송 시도가 실패한 경우 발생.
+    """
+    if smtp_factory is not None:
+        _send_once(
+            message,
+            config,
+            port=config.smtp_port,
+            use_starttls=config.smtp_port != DEFAULT_SMTP_PORT,
+            factory=smtp_factory,
+        )
+        LOGGER.info("%s 발송 완료", log_label)
+        return
+
+    attempts: list[tuple[int, bool, _SMTPFactory]] = [
+        (
+            config.smtp_port,
+            config.smtp_port != DEFAULT_SMTP_PORT,
+            smtplib.SMTP if config.smtp_port != DEFAULT_SMTP_PORT else smtplib.SMTP_SSL,
+        ),  # type: ignore[list-item]
+    ]
+    if config.smtp_port == DEFAULT_SMTP_PORT:
+        attempts.append((FALLBACK_STARTTLS_PORT, True, smtplib.SMTP))  # type: ignore[arg-type]
+
+    last_error: EmailNotificationError | None = None
+    for idx, (port, use_starttls, factory) in enumerate(attempts):
+        try:
+            _send_once(
+                message,
+                config,
+                port=port,
+                use_starttls=use_starttls,
+                factory=factory,
+            )
+            LOGGER.info(
+                "%s 발송 완료 (host=%s, port=%d)",
+                log_label,
+                config.smtp_host,
+                port,
+            )
+            return
+        except EmailNotificationError as exc:
+            last_error = exc
+            LOGGER.warning("시도 %d/%d 실패: %s", idx + 1, len(attempts), exc)
+            # 인증 오류(535) 또는 로그인 단계 연결 종료는 포트를 바꿔도 동일하므로 즉시 중단한다.
+            err_lower = str(exc).lower()
+            if "535" in err_lower or "authentication" in err_lower or "[login]" in err_lower:
+                break
+
+    assert last_error is not None
+    raise last_error
+
+
 def send_lesson_email(
     lesson: GeneratedLesson,
     config: EmailConfig,
@@ -313,52 +381,9 @@ def send_lesson_email(
         recipient=config.recipient_email,
         site_url=site_url,
     )
-
-    if smtp_factory is not None:
-        _send_once(
-            message,
-            config,
-            port=config.smtp_port,
-            use_starttls=config.smtp_port != DEFAULT_SMTP_PORT,
-            factory=smtp_factory,
-        )
-        LOGGER.info("강좌 %02d강 알림 메일 발송 완료", lesson.lesson_number)
-        return
-
-    attempts: list[tuple[int, bool, _SMTPFactory]] = [
-        (
-            config.smtp_port,
-            config.smtp_port != DEFAULT_SMTP_PORT,
-            smtplib.SMTP if config.smtp_port != DEFAULT_SMTP_PORT else smtplib.SMTP_SSL,
-        ),  # type: ignore[list-item]
-    ]
-    if config.smtp_port == DEFAULT_SMTP_PORT:
-        attempts.append((FALLBACK_STARTTLS_PORT, True, smtplib.SMTP))  # type: ignore[arg-type]
-
-    last_error: EmailNotificationError | None = None
-    for idx, (port, use_starttls, factory) in enumerate(attempts):
-        try:
-            _send_once(
-                message,
-                config,
-                port=port,
-                use_starttls=use_starttls,
-                factory=factory,
-            )
-            LOGGER.info(
-                "강좌 %02d강 알림 메일 발송 완료 (host=%s, port=%d)",
-                lesson.lesson_number,
-                config.smtp_host,
-                port,
-            )
-            return
-        except EmailNotificationError as exc:
-            last_error = exc
-            LOGGER.warning("시도 %d/%d 실패: %s", idx + 1, len(attempts), exc)
-            # 인증 오류(535) 또는 로그인 단계 연결 종료는 포트를 바꿔도 동일하므로 즉시 중단한다.
-            err_lower = str(exc).lower()
-            if "535" in err_lower or "authentication" in err_lower or "[login]" in err_lower:
-                break
-
-    assert last_error is not None
-    raise last_error
+    deliver_email_message(
+        message,
+        config,
+        log_label=f"강좌 {lesson.lesson_number:02d}강 알림 메일",
+        smtp_factory=smtp_factory,
+    )
