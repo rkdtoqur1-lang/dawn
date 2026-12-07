@@ -1,32 +1,53 @@
-name: Daily Antigravity Master Guide Email
+name: Daily Antigravity Master Video & Email
 
 on:
   schedule:
-    # GitHub Actions 정각(:00) 혼잡 누락 방지를 위해 비정각 분산
-    # 매일 한국시간(KST, UTC+9) 오후 07:03 = 매일 UTC 10:03
-    - cron: "3 10 * * *"
+    # GitHub Actions 무료 크론의 평균 4~5시간 큐 지연을 보정해 저녁 7시 전후 수신되도록 분산 스케줄 구성
+    # 1차: 매일 한국시간(KST) 오후 01:37 = UTC 04:37
+    - cron: "37 4 * * *"
+    # 2차 백업: 매일 한국시간(KST) 오후 03:17 = UTC 06:17 (오늘 강좌가 이미 생성됐으면 자동 스킵)
+    - cron: "17 6 * * *"
   workflow_dispatch:
     inputs:
-      recipient:
-        description: "수신 이메일 주소 (기본값: rkdtoqur1@gmail.com)"
+      lesson_number:
+        description: "특정 강좌 번호 생성/재생성 (비워두면 다음 강좌 자동 생성)"
         required: false
-        default: "rkdtoqur1@gmail.com"
         type: string
+      recipient:
+        description: "수신 이메일 주소 (기본값: rkdtoqur123@naver.com)"
+        required: false
+        default: "rkdtoqur123@naver.com"
+        type: string
+      email_only:
+        description: "새 영상 생성 없이 최신 강좌 이메일 발송만 재시도"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
-  contents: read
+  contents: write
+  pages: write
+  id-token: write
 
 concurrency:
-  group: "daily-antigravity-guide-email"
+  group: "pages-and-lesson"
   cancel-in-progress: false
 
 jobs:
-  send-antigravity-guide:
+  generate-video:
+    if: inputs.email_only != true
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
+    outputs:
+      generated: ${{ steps.commit.outputs.changed }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Install FFmpeg and Korean fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-nanum
 
       - name: Install uv
         uses: astral-sh/setup-uv@v5
@@ -37,19 +58,124 @@ jobs:
       - name: Install dependencies
         run: uv sync --python 3.12
 
-      - name: Send Antigravity HTML guide via Gmail SMTP
+      - name: Generate next Antigravity video lesson
+        env:
+          PYTHONPATH: src
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
+        run: |
+          if [ -n "${{ inputs.lesson_number }}" ]; then
+            uv run python scripts/generate_daily_antigravity_video.py --lesson-number "${{ inputs.lesson_number }}"
+          elif [ "${{ github.event_name }}" = "schedule" ]; then
+            uv run python scripts/generate_daily_antigravity_video.py --skip-if-today-exists
+          else
+            uv run python scripts/generate_daily_antigravity_video.py
+          fi
+
+      - name: Commit and push updated video catalog
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add study-site/antigravity-lessons.json study-site/assets/videos/
+          if git diff --cached --quiet; then
+            echo "오늘 추가할 새 Antigravity 영상이 없습니다."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "chore: 일일 Antigravity 실전 영상 강좌 자동 추가"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy-pages:
+    needs: [generate-video]
+    if: |
+      always() && (
+        inputs.email_only == true ||
+        (needs.generate-video.result == 'success' && needs.generate-video.outputs.generated == 'true')
+      )
+    runs-on: ubuntu-latest
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry_action.outputs.page_url }}
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry_action.outputs.page_url }}
+    steps:
+      - name: Checkout latest main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload study-site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: study-site
+
+      - name: Wait for artifact indexing
+        run: sleep 8
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Retry Deploy to GitHub Pages
+        if: steps.deployment.outcome != 'success'
+        run: sleep 10
+
+      - name: Execute Pages Deployment Retry
+        if: steps.deployment.outcome != 'success'
+        id: deployment_retry_action
+        uses: actions/deploy-pages@v4
+
+  send-email:
+    needs: [generate-video, deploy-pages]
+    if: |
+      always() && (
+        inputs.email_only == true ||
+        (needs.generate-video.result == 'success' && needs.generate-video.outputs.generated == 'true')
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout latest main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --python 3.12
+
+      - name: Send latest Antigravity video guide email
         env:
           PYTHONPATH: src
           SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
           SMTP_APP_PASSWORD: ${{ secrets.SMTP_APP_PASSWORD }}
-          MAIL_TO: ${{ inputs.recipient || 'rkdtoqur1@gmail.com' }}
-          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+          MAIL_TO: ${{ inputs.recipient || secrets.MAIL_TO || 'rkdtoqur123@naver.com' }}
+          PAGE_URL: ${{ needs.deploy-pages.outputs.page_url }}
+          FALLBACK_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
         run: |
           if [ -z "$SMTP_USERNAME" ] || [ -z "$SMTP_APP_PASSWORD" ]; then
-            echo "SMTP_USERNAME 또는 SMTP_APP_PASSWORD Secret이 설정되지 않았습니다."
+            echo "SMTP_USERNAME 또는 SMTP_APP_PASSWORD Secret이 미설정 상태입니다."
             exit 1
           fi
-          uv run python scripts/send_antigravity_guide.py \
-            --guide-html study-site/antigravity-guide.html \
-            --site-url "$SITE_URL" \
-            --recipient "$MAIL_TO"
+          TARGET_URL="${PAGE_URL:-$FALLBACK_URL}"
+          if [ -n "${{ inputs.lesson_number }}" ]; then
+            uv run python scripts/send_antigravity_guide.py \
+              --lesson-number "${{ inputs.lesson_number }}" \
+              --site-url "$TARGET_URL" \
+              --recipient "$MAIL_TO"
+          else
+            uv run python scripts/send_antigravity_guide.py \
+              --site-url "$TARGET_URL" \
+              --recipient "$MAIL_TO"
+          fi

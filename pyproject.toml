@@ -5,6 +5,8 @@ description = "평일 아침마다 Gemini API로 SiC·메모리·반도체 테�
 requires-python = ">=3.12"
 dependencies = [
     "google-genai>=3.5.0",
+    "numpy>=2.5.5",
+    "pillow>=13.0.0",
     "pydantic>=2.10.0",
 ]
 
