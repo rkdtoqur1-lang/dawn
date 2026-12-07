@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-07T20:58:28+09:00",
+  "updated_at": "2026-12-07T21:27:07+09:00",
   "lessons": [
     {
       "lesson_number": 1,
@@ -82,50 +82,76 @@
       "lesson_number": 2,
       "stage": "1단계 · 규칙과 자산화",
       "title": "GEMINI.md 규칙 설계 실전 — 반복 지시 영구 제거",
-      "summary": "GEMINI.md 계층 구조를 활용해 반복 지시를 제거하고 검증 규칙을 강제하는 실전 설계법",
+      "summary": "GEMINI.md 파일 기반의 규칙 자산화를 통해 반복 지시를 제거하고 계층적 규칙 병합 및 자동 검증을 강제하는 실전 가이드",
       "published_date": "2026-12-07",
-      "duration_sec": 73.69,
+      "duration_sec": 331.98,
       "video_path": "assets/videos/lesson-02.mp4",
       "vtt_path": "assets/videos/lesson-02.vtt",
       "poster_path": "assets/videos/lesson-02-poster.jpg",
       "guide_md_path": "",
-      "code_title": "GEMINI.md",
-      "code_snippet": "# Constraints\n- Python 3.10+ strict typing\n- No mutable default arguments\n\n# Verification\n- Run pytest before finalizing\n- Keep file under 24KB Cap",
-      "pro_tip": "프로젝트 루트와 하위 폴더의 GEMINI.md는 결합도가 높은 파일별 규칙만 간결하게 분리하여 이십사 킬로바이트 제한을 방어하세요.",
-      "pitfall": "모든 지시사항을 하나의 파일에 구구절절 적어 에이전트의 컨텍스트를 낭비하고 토큰 제한을 초과하는 실수",
-      "prompt_before": "",
-      "prompt_after": "",
-      "real_world_cases": [],
+      "code_title": "GEMINI.md 실전 프로덕션 템플릿",
+      "code_snippet": "# Constraints\n- Python 3.11+ strictly required\n- Never modify schema in DB migrations without approval\n\n# Coding Standards\n- Follow PEP8 and use explicit type hints\n\n# Verification\n- Command: uv run ruff check .\n- Command: uv run mypy .\n- Command: uv run pytest",
+      "pro_tip": "루트 GEMINI.md에는 전사 불변 규칙만 넣고, 서브 디렉터리별 GEMINI.md에 모듈 특화 규칙을 기재하면 24KB 용량 제한을 완벽하게 준수하면서 토큰 소비를 최소화할 수 있습니다.",
+      "pitfall": "GEMINI.md에 실행 불가능한 테스트 명령어를 기재하거나 24KB Cap을 초과할 경우, 에이전트가 무한 루프에 빠지거나 규칙을 무시하는 오작동이 발생할 수 있습니다.",
+      "prompt_before": "파이썬 3.11 버전으로 REST API 만들어줘. 코드 다 작성하면 ruff 린트 검사하고 mypy 타입 검사랑 pytest 단위 테스트도 다 실행해서 오류 없게 고쳐줘.",
+      "prompt_after": "GEMINI.md 규칙을 준수하여 /api/v1/users 사용자 등록 엔드포인트를 구현해줘.",
+      "real_world_cases": [
+        {
+          "persona": "시니어 백엔드 엔지니어 (파이썬/FastAPI)",
+          "scenario": "프로젝트 루트에 GEMINI.md를 배치하여 모든 코드 수정 작업 후 자동으로 ruff, mypy, pytest 검증 스크립트가 실행되도록 강제",
+          "example_prompt": "GEMINI.md의 Verification 절차를 준수하여 결제 실패 시 재시도 로직을 가진 FastAPI 라우터를 구현해줘."
+        },
+        {
+          "persona": "데이터 파이프라인 리서처 (Pandas/Polars)",
+          "scenario": "데이터 처리 폴더별로 하위 GEMINI.md를 두어 원본 데이터 스키마 변형 금지 제약조건 및 수치 검증 단계를 자동화",
+          "example_prompt": "data/processed 디렉토리의 GEMINI.md 규칙에 따라 결측치 보정 스크립트를 작성하고 데이터 검증을 수행해줘."
+        }
+      ],
       "checklist": [
-        "프로젝트 루트에 GEMINI.md 생성하기",
-        "Constraints와 Verification 섹션 작성하기",
-        "하위 폴더별 AGENTS.md 계층 병합 테스트하기"
+        "프로젝트 최상위 루트 디렉터리에 GEMINI.md 파일 생성하기",
+        "Constraints, Coding Standards, Verification 3대 섹션 작성하기",
+        "에이전트 요청 후 Verification 명령어가 자동으로 실행되는지 확인하기"
       ],
       "chapters": [
         {
           "scene": "01",
-          "title": "왜 반복 지시가 발생하는가?",
+          "title": "반복되는 지시, 매번 낭비되는 토큰과 시간",
           "start": 0.4
         },
         {
           "scene": "02",
-          "title": "GEMINI.md 계층 구조와 24KB Cap",
-          "start": 15.43
+          "title": "계층적 규칙 병합과 24KB Cap 제한",
+          "start": 38.44
         },
         {
           "scene": "03",
-          "title": "Constraints & Verification 설계",
-          "start": 32.53
+          "title": "엔지니어링 실전 사례 — 자동 검증 파이프라인",
+          "start": 84.94
         },
         {
           "scene": "04",
-          "title": "방대함 금지 vs 핵심 규칙 집중",
-          "start": 45.39
+          "title": "데이터·리서치 실전 사례 — 품질 보장 규칙",
+          "start": 124.77
         },
         {
           "scene": "05",
-          "title": "오늘의 5분 실천 미션",
-          "start": 59.51
+          "title": "GEMINI.md 핵심 구조 완전 해부",
+          "start": 163.33
+        },
+        {
+          "scene": "06",
+          "title": "Before vs After — 프롬프트 고수들의 차이",
+          "start": 205.11
+        },
+        {
+          "scene": "07",
+          "title": "흔한 함정과 200% 활용 고급 팁",
+          "start": 248.53
+        },
+        {
+          "scene": "08",
+          "title": "오늘 당장 해보는 10분 실전 미션",
+          "start": 292.16
         }
       ]
     }
