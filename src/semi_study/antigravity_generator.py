@@ -28,11 +28,17 @@ from semi_study.antigravity_models import (
     GeneratedAntigravityLesson,
     VideoSceneDraft,
 )
-from semi_study.generator import FALLBACK_MODELS
 
 LOGGER = logging.getLogger(__name__)
 KST = timezone(timedelta(hours=9))
 DEFAULT_TEXT_MODEL = "gemini-3.8-flash"
+TEXT_FALLBACK_MODELS: tuple[str, ...] = (
+    "gemini-3.8-flash",
+    "gemini-4-hydrogen",
+    "gemini-4-argon",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+)
 TTS_MODELS: tuple[str, ...] = ("gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts")
 INTERACTIONS_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions"
 
@@ -345,7 +351,7 @@ def generate_lesson_draft_with_gemini(
     )
     preferred = (model or os.environ.get("GEMINI_MODEL", "") or DEFAULT_TEXT_MODEL).strip()
     candidates: list[str] = []
-    for name in (preferred, *FALLBACK_MODELS):
+    for name in (preferred, *TEXT_FALLBACK_MODELS):
         if name and name not in candidates:
             candidates.append(name)
 
@@ -358,7 +364,8 @@ def generate_lesson_draft_with_gemini(
         "5개 씬 모두 tts_script는 낭독용 자연스러운 한국어로, code_lines는 화면에 바로 보이는 깔끔한 코드/설정 4~7줄로 작성하세요."
     )
     response_format: dict[str, object] = {
-        "type": "json_schema",
+        "type": "text",
+        "mime_type": "application/json",
         "schema": AntigravityLessonDraft.model_json_schema(),
     }
 
