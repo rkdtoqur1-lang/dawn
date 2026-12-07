@@ -33,20 +33,23 @@ from semi_study.antigravity_models import (
 
 LOGGER = logging.getLogger(__name__)
 KST = timezone(timedelta(hours=9))
-DEFAULT_TEXT_MODEL = "gemini-4-hydrogen"
+DEFAULT_TEXT_MODEL = "gemini-3.6-flash"
 TEXT_FALLBACK_MODELS: tuple[str, ...] = (
+    "gemini-3.6-flash",
     "gemini-4-hydrogen",
     "gemini-3.8-flash",
-    "gemini-3.5-flash-lite",
-    "gemini-4-carbon",
-    "gemini-4-neon",
     "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
+    "gemini-3.7-flash",
+    "gemini-3.5-flash",
+    "gemma-4-31b-it",
 )
 TTS_MODELS: tuple[str, ...] = (
     "gemini-3.8-flash-tts",
     "gemini-3.8-flash-lite-tts",
     "gemini-3.1-flash-tts-preview",
     "gemini-2.5-flash-preview-tts",
+    "gemini-2.5-pro-preview-tts",
 )
 INTERACTIONS_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions"
 
@@ -413,7 +416,7 @@ def generate_sample_antigravity_draft(topic: AntigravityTopic) -> AntigravityLes
 
 
 def _create_genai_client() -> genai.Client:
-    """실패 시 SDK 내부 장기 재시도를 끄고 빠르게 다음 모델로 폴백하는 Gemini 클라이언트를 생성한다."""
+    """실패 시 SDK 내부 재시도를 끄고(1회 시도) 긴 장문 JSON 생성에 충분한 90초 타임아웃을 설정한다."""
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise AntigravityGenerationError(
@@ -423,10 +426,23 @@ def _create_genai_client() -> genai.Client:
         api_key=api_key,
         http_options=types.HttpOptions(
             api_version="v1beta",
-            timeout=45_000,
+            timeout=90_000,
             retry_options=types.HttpRetryOptions(attempts=1),
         ),
     )
+
+
+def _strip_json_code_fence(raw_text: str) -> str:
+    """마크다운 코드 펜스(```json ... ```)로 감싸진 응답에서 순수 JSON 본문만 추출한다."""
+    cleaned = raw_text.strip()
+    if cleaned.startswith("```"):
+        lines = cleaned.splitlines()
+        if len(lines) >= 2 and lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        cleaned = "\n".join(lines).strip()
+    return cleaned
 
 
 def generate_lesson_draft_with_gemini(
@@ -472,7 +488,7 @@ def generate_lesson_draft_with_gemini(
                 system_instruction=SYSTEM_INSTRUCTION,
                 response_format=response_format,
             )
-            raw_text = (response.output_text or "").strip()
+            raw_text = _strip_json_code_fence(response.output_text or "")
             if not raw_text:
                 raise AntigravityGenerationError(f"모델({model_name})이 빈 응답을 반환했습니다.")
             return AntigravityLessonDraft.model_validate_json(raw_text)

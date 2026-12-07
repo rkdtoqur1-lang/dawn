@@ -18,6 +18,7 @@ from semi_study.antigravity_generator import (
     _build_tts_payload,
     _create_genai_client,
     _save_wav_bytes,
+    _strip_json_code_fence,
     ensure_seed_catalog,
     generate_lesson_draft_with_gemini,
     generate_sample_antigravity_draft,
@@ -166,3 +167,4 @@ def test_genai_client_disables_sdk_retries_and_tts_wav_helper(
     existing_bytes = raw_pcm_wav.read_bytes()
     _save_wav_bytes(riff_wav, existing_bytes)
     assert riff_wav.read_bytes() == existing_bytes
+    assert _strip_json_code_fence("```json\n{\"summary\": \"ok\"}\n```") == '{"summary": "ok"}'

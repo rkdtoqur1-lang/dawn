@@ -62,7 +62,7 @@ jobs:
         env:
           PYTHONPATH: src
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-hydrogen' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.6-flash' }}
         run: |
           if [ -n "${{ inputs.lesson_number }}" ]; then
             uv run python scripts/generate_daily_antigravity_video.py --lesson-number "${{ inputs.lesson_number }}"
