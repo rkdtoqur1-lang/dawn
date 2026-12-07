@@ -1,9 +1,7 @@
 name: Daily Antigravity Tip & English Speaking
 
 on:
-  schedule:
-    # 매일 한국시간(KST, UTC+9) 오전 06:11 = 전날 UTC 21:11
-    - cron: "11 21 * * *"
+  # 자동 스케줄 중지됨 (필요 시 Actions 탭에서 수동 실행만 가능)
   workflow_dispatch:
     inputs:
       day_index:

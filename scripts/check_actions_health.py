@@ -23,7 +23,6 @@ KST = timezone(timedelta(hours=9))
 EXPECTED_WORKFLOWS: tuple[str, ...] = (
     "Daily Semi & Test Visual Lesson",
     "Weekly Semi Paper Briefing",
-    "Daily Antigravity Tip & English Speaking",
     "Semi Job Radar",
     "Daily US & KR Market Briefing",
 )

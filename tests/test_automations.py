@@ -263,11 +263,11 @@ def test_actions_healthcheck_reports_failed_steps() -> None:
                 },
                 {
                     "id": 9,
-                    "name": "Daily Antigravity Tip & English Speaking",
+                    "name": "Weekly Semi Paper Briefing",
                     "status": "completed",
                     "conclusion": "success",
                     "event": "schedule",
-                    "created_at": "2026-12-03T21:11:00Z",
+                    "created_at": "2026-12-03T21:07:00Z",
                     "html_url": "https://github.com/rkdtoqur1-lang/dawn/actions/runs/9",
                     "jobs_url": "",
                 },
@@ -294,7 +294,7 @@ def test_actions_healthcheck_reports_failed_steps() -> None:
     joined = "\n".join(lines)
     assert "[FAIL] Daily US & KR Market Briefing" in joined
     assert "market-briefing -> Generate summary" in joined
-    assert "[OK]   Daily Antigravity Tip & English Speaking" in joined
+    assert "[OK]   Weekly Semi Paper Briefing" in joined
 
 
 def test_job_radar_parsing_resilience_and_notion_publish() -> None:

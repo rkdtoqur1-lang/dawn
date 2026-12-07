@@ -12,7 +12,7 @@
 | **1. 주간 반도체·SiC·메모리 논문 브리핑** | 매주 월요일 06:07 | `.github/workflows/weekly-paper-briefing.yml` | `주간 논문` |
 | **2. 맞춤 채용 공고 필터링** | 매일 06:14 | `.github/workflows/job-radar.yml` | `맞춤 채용` |
 | **3. 미국·한국 주식 모닝 요약** | 평일(월~금) 06:18 | `.github/workflows/daily-market-briefing.yml` | `주식 모닝` |
-| **4. 매일 Antigravity 팁 & 영어 스피킹** | 매일 06:11 | `.github/workflows/daily-coach.yml` | `AI 팁 & 영어` |
+| **4. 매일 Antigravity 팁 & 영어 스피킹** | 자동 실행 중지 (수동 실행만 유지) | `.github/workflows/daily-coach.yml` | `AI 팁 & 영어` |
 
 *(기존 평일 아침 시각 강좌 `.github/workflows/daily-lesson.yml`은 06:03 / 백업 06:23 KST에 실행됩니다.)*
 
