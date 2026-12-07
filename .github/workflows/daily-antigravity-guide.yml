@@ -37,7 +37,7 @@ jobs:
   generate-video:
     if: inputs.email_only != true
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     outputs:
       generated: ${{ steps.commit.outputs.changed }}
     steps:
@@ -62,7 +62,7 @@ jobs:
         env:
           PYTHONPATH: src
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-hydrogen' }}
         run: |
           if [ -n "${{ inputs.lesson_number }}" ]; then
             uv run python scripts/generate_daily_antigravity_video.py --lesson-number "${{ inputs.lesson_number }}"

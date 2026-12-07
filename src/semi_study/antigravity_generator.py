@@ -14,6 +14,7 @@ from typing import Protocol, cast
 
 import requests
 from google import genai
+from google.genai import types
 from pydantic import ValidationError
 
 from semi_study.antigravity_curriculum import (
@@ -32,15 +33,21 @@ from semi_study.antigravity_models import (
 
 LOGGER = logging.getLogger(__name__)
 KST = timezone(timedelta(hours=9))
-DEFAULT_TEXT_MODEL = "gemini-3.8-flash"
+DEFAULT_TEXT_MODEL = "gemini-4-hydrogen"
 TEXT_FALLBACK_MODELS: tuple[str, ...] = (
-    "gemini-3.8-flash",
     "gemini-4-hydrogen",
-    "gemini-4-argon",
+    "gemini-3.8-flash",
     "gemini-3.5-flash-lite",
+    "gemini-4-carbon",
+    "gemini-4-neon",
     "gemini-3.1-flash-lite",
 )
-TTS_MODELS: tuple[str, ...] = ("gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts")
+TTS_MODELS: tuple[str, ...] = (
+    "gemini-3.8-flash-tts",
+    "gemini-3.8-flash-lite-tts",
+    "gemini-3.1-flash-tts-preview",
+    "gemini-2.5-flash-preview-tts",
+)
 INTERACTIONS_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions"
 
 SYSTEM_INSTRUCTION = """당신은 Google Antigravity(AGY)와 AI 에이전트 엔지니어링 실전 멘토입니다.
@@ -406,6 +413,7 @@ def generate_sample_antigravity_draft(topic: AntigravityTopic) -> AntigravityLes
 
 
 def _create_genai_client() -> genai.Client:
+    """실패 시 SDK 내부 장기 재시도를 끄고 빠르게 다음 모델로 폴백하는 Gemini 클라이언트를 생성한다."""
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise AntigravityGenerationError(
@@ -413,7 +421,11 @@ def _create_genai_client() -> genai.Client:
         )
     return genai.Client(
         api_key=api_key,
-        http_options={"api_version": "v1beta", "timeout": 90_000},
+        http_options=types.HttpOptions(
+            api_version="v1beta",
+            timeout=45_000,
+            retry_options=types.HttpRetryOptions(attempts=1),
+        ),
     )
 
 
@@ -491,13 +503,77 @@ def _write_silence_wav(out_wav: Path, duration_sec: float = 4.0) -> None:
         wf.writeframes(b"\x00\x00" * n_frames)
 
 
+def _build_tts_payload(model_name: str, script: str) -> str:
+    """TTS 모델 세대(3.8 vs 3.1/2.5)에 맞는 Interactions API 요청 본문을 직렬화한다."""
+    if model_name.startswith("gemini-3.8"):
+        return json.dumps(
+            {
+                "model": model_name,
+                "input": [
+                    {
+                        "type": "user_input",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": script,
+                                "annotations": [
+                                    {
+                                        "type": "speech_metadata",
+                                        "style": "clear, warm, engaging Korean tech mentor, natural steady pacing",
+                                    }
+                                ],
+                            }
+                        ],
+                    }
+                ],
+                "response_format": {"type": "audio"},
+                "generation_config": {"speech_config": [{"voice": "Kore"}]},
+            }
+        )
+    return json.dumps(
+        {
+            "model": model_name,
+            "input": (
+                "Say in a clear, warm, engaging Korean tech mentor voice "
+                f"at a natural steady pace: {script}"
+            ),
+            "response_format": {"type": "audio"},
+            "generation_config": {"speech_config": [{"voice": "Kore"}]},
+        }
+    )
+
+
+def _save_wav_bytes(out_wav: Path, audio_bytes: bytes) -> None:
+    """수신된 오디오가 WAV(RIFF)면 그대로 저장하고, 생 PCM L16이면 24kHz WAV 헤더로 감싼다."""
+    out_wav.parent.mkdir(parents=True, exist_ok=True)
+    if audio_bytes.startswith(b"RIFF"):
+        out_wav.write_bytes(audio_bytes)
+        return
+    with wave.open(str(out_wav), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(24000)
+        wf.writeframes(audio_bytes)
+
+
+def _should_rotate_tts_model(status_code: int, err_text: str) -> bool:
+    """일일 할당량 소진이나 미지원 모델처럼 재시도해도 회복되지 않는 오류인지 판별한다."""
+    err_lower = err_text.lower()
+    return (
+        status_code in (400, 404)
+        or "per day" in err_lower
+        or "perday" in err_lower
+        or "limit: 0" in err_lower
+    )
+
+
 def synthesize_scene_tts(
     scenes: list[VideoSceneDraft],
     audio_dir: Path,
     *,
     dry_run: bool = False,
 ) -> list[Path]:
-    """각 씬의 `tts_script`를 Gemini 3.8 TTS(또는 폴백)로 WAV 파일로 생성한다."""
+    """각 씬의 `tts_script`를 Gemini TTS(3.8 우선, 쿼터 소진 시 3.1/2.5 폴백)로 WAV 생성한다."""
     audio_dir.mkdir(parents=True, exist_ok=True)
     wav_paths: list[Path] = []
 
@@ -524,30 +600,7 @@ def synthesize_scene_tts(
         generated = False
         while model_idx < len(TTS_MODELS) and not generated:
             model_name = TTS_MODELS[model_idx]
-            payload_json = json.dumps(
-                {
-                    "model": model_name,
-                    "input": [
-                        {
-                            "type": "user_input",
-                            "content": [
-                                {
-                                    "type": "text",
-                                    "text": scene.tts_script,
-                                    "annotations": [
-                                        {
-                                            "type": "speech_metadata",
-                                            "style": "clear, warm, engaging Korean tech mentor, natural steady pacing",
-                                        }
-                                    ],
-                                }
-                            ],
-                        }
-                    ],
-                    "response_format": {"type": "audio"},
-                    "generation_config": {"speech_config": [{"voice": "Kore"}]},
-                }
-            )
+            payload_json = _build_tts_payload(model_name, scene.tts_script)
 
             for attempt in range(1, 4):
                 try:
@@ -584,7 +637,7 @@ def synthesize_scene_tts(
                         raise AntigravityGenerationError(
                             f"TTS 응답에 오디오가 비어 있습니다 (scene={scene.scene_number})."
                         )
-                    out_wav.write_bytes(base64.b64decode(audio_b64))
+                    _save_wav_bytes(out_wav, base64.b64decode(audio_b64))
                     LOGGER.info(
                         "TTS 생성 완료: scene=%02d model=%s",
                         scene.scene_number,
@@ -603,11 +656,9 @@ def synthesize_scene_tts(
                     attempt,
                     err_preview,
                 )
-                if resp.status_code == 429 and (
-                    "per day" in err_preview.lower() or "perday" in err_preview.lower()
-                ):
+                if _should_rotate_tts_model(resp.status_code, err_preview):
                     break
-                time.sleep(min(25, 6 * attempt))
+                time.sleep(min(25, 8 * attempt))
 
             if not generated:
                 model_idx += 1
@@ -618,7 +669,7 @@ def synthesize_scene_tts(
             )
 
         if idx < len(scenes) - 1:
-            time.sleep(2.0)
+            time.sleep(2.5)
 
     return wav_paths
 

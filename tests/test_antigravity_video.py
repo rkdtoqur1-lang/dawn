@@ -15,6 +15,9 @@ from semi_study.antigravity_curriculum import (
 )
 from semi_study.antigravity_generator import (
     AntigravityGenerationError,
+    _build_tts_payload,
+    _create_genai_client,
+    _save_wav_bytes,
     ensure_seed_catalog,
     generate_lesson_draft_with_gemini,
     generate_sample_antigravity_draft,
@@ -134,3 +137,32 @@ def test_generate_daily_antigravity_video_dry_run_renders_mp4(tmp_path: Path) ->
     assert rc2 == 0
     catalog_after = AntigravityCatalog.model_validate_json(catalog_path.read_text(encoding="utf-8"))
     assert [item.lesson_number for item in catalog_after.lessons] == [1, 2]
+
+
+def test_genai_client_disables_sdk_retries_and_tts_wav_helper(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """기본 Gemini 클라이언트의 1회 시도 설정과 TTS PCM→WAV 래핑 동작을 검증한다."""
+    import json
+    import wave
+
+    monkeypatch.setenv("GEMINI_API_KEY", "dummy-key-for-unit-test")
+    client = _create_genai_client()
+    retry_config = client.interactions.sdk_configuration.retry_config
+    assert getattr(retry_config, "max_retries", None) == 0
+
+    payload_38 = json.loads(_build_tts_payload("gemini-3.8-flash-tts", "안녕하세요"))
+    assert isinstance(payload_38["input"], list)
+    payload_31 = json.loads(_build_tts_payload("gemini-3.1-flash-tts-preview", "안녕하세요"))
+    assert isinstance(payload_31["input"], str)
+
+    raw_pcm_wav = tmp_path / "pcm.wav"
+    _save_wav_bytes(raw_pcm_wav, b"\x00\x01" * 100)
+    with wave.open(str(raw_pcm_wav), "rb") as wf:
+        assert wf.getframerate() == 24000
+        assert wf.getnframes() == 100
+
+    riff_wav = tmp_path / "riff.wav"
+    existing_bytes = raw_pcm_wav.read_bytes()
+    _save_wav_bytes(riff_wav, existing_bytes)
+    assert riff_wav.read_bytes() == existing_bytes
