@@ -111,6 +111,8 @@ def test_build_antigravity_guide_email_with_attachment(tmp_path: Path) -> None:
     html_content = html_part.get_content()
     assert "https://rkdtoqur1-lang.github.io/dawn/antigravity-guide.html?lesson=2" in html_content
     assert "https://rkdtoqur1-lang.github.io/dawn/assets/videos/lesson-02.mp4" in html_content
+    assert "다른 사람들은 어떻게 활용할까?" in html_content
+    assert "BEFORE" in html_content and "AFTER" in html_content
 
     attachments = list(msg.iter_attachments())
     assert len(attachments) == 1

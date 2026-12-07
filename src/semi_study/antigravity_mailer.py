@@ -27,15 +27,7 @@ def build_lesson_urls(
     site_base_url: str,
     lesson: GeneratedAntigravityLesson,
 ) -> tuple[str, str]:
-    """GitHub Pages 기준 특정 강좌 플레이어 URL과 MP4 직링크를 생성한다.
-
-    Args:
-        site_base_url: GitHub Pages 루트 URL.
-        lesson: 발송할 Antigravity 강좌 모델.
-
-    Returns:
-        `(player_url, mp4_url)` 튜플.
-    """
+    """GitHub Pages 기준 특정 강좌 플레이어 URL과 MP4 직링크를 생성한다."""
     base = site_base_url.strip().rstrip("/")
     if not base:
         return ("", "")
@@ -46,15 +38,7 @@ def build_lesson_urls(
 
 
 def prepare_standalone_html(html_text: str, *, site_base_url: str) -> bytes:
-    """첨부파일 단독 실행 시에도 웹 자산이 로드되도록 `<base>` 태그를 보강한다.
-
-    Args:
-        html_text: 원본 `antigravity-guide.html` 문자열.
-        site_base_url: GitHub Pages 루트 URL.
-
-    Returns:
-        UTF-8 인코딩된 첨부용 HTML 바이트열.
-    """
+    """첨부파일 단독 실행 시에도 웹 자산이 로드되도록 `<base>` 태그를 보강한다."""
     base = site_base_url.strip().rstrip("/")
     if not base or "<base " in html_text:
         return html_text.encode("utf-8")
@@ -81,22 +65,7 @@ def build_antigravity_guide_email(
     guide_html_path: Path | None = None,
     send_date: str | None = None,
 ) -> EmailMessage:
-    """최신 Antigravity 영상 강좌 요약과 HTML 첨부가 포함된 이메일을 생성한다.
-
-    Args:
-        sender: 발신자 이메일 주소.
-        recipient: 수신자 이메일 주소.
-        lesson: 발송할 강좌 레코드 (생략 시 1강 총론 기본값 사용).
-        site_base_url: GitHub Pages 루트 URL.
-        guide_html_path: 첨부할 `antigravity-guide.html` 파일 경로.
-        send_date: 제목 표기용 날짜(`YYYY-MM-DD`).
-
-    Returns:
-        전송 준비가 완료된 EmailMessage 객체.
-
-    Raises:
-        EmailNotificationError: 첨부 HTML 파일을 읽을 수 없는 경우.
-    """
+    """최신 Antigravity 영상 강좌 요약, 실전 사례, HTML 첨부가 포함된 이메일을 생성한다."""
     target = lesson or build_seed_lesson_one()
     date_label = send_date or datetime.now(KST).strftime("%Y-%m-%d")
     player_url, mp4_url = build_lesson_urls(site_base_url, target)
@@ -111,13 +80,16 @@ def build_antigravity_guide_email(
         f"- 웹 플레이어 바로 보기: {player_url}" if player_url else "",
         f"- MP4 영상 바로 열기: {mp4_url}" if mp4_url else "",
         "",
-        "[챕터 타임라인]",
-        *[f"- {c.scene} ({_fmt_mmss(c.start)}) {c.title}" for c in target.chapters],
+        "[다른 사람들은 어떻게 활용할까?]",
+        *[
+            f"- {c.persona}: {c.scenario} (예: {c.example_prompt})"
+            for c in target.real_world_cases
+        ],
         "",
         f"[Pro Tip] {target.pro_tip}",
         f"[흔한 실수] {target.pitfall}",
         "",
-        "[오늘의 5분 실천 체크리스트]",
+        "[오늘의 실천 체크리스트]",
         *[f"{idx + 1}. {item}" for idx, item in enumerate(target.checklist)],
     ]
 
@@ -135,6 +107,35 @@ def build_antigravity_guide_email(
         for c in target.chapters
     )
 
+    cases_html = "".join(
+        f"""
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:12px 14px; margin-bottom:10px;">
+          <div style="font-size:12px; font-weight:800; color:#0284c7; margin-bottom:4px;">{html.escape(c.persona)}</div>
+          <div style="font-size:13px; color:#334155; line-height:1.5; margin-bottom:6px;">{html.escape(c.scenario)}</div>
+          <div style="font-size:12px; color:#0f172a; background:#e2e8f0; padding:6px 10px; border-radius:6px; font-family:Consolas,monospace;">"{html.escape(c.example_prompt)}"</div>
+        </div>
+        """
+        for c in target.real_world_cases
+    )
+
+    prompt_compare_html = ""
+    if target.prompt_before and target.prompt_after:
+        prompt_compare_html = f"""
+        <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse; margin-bottom:18px;">
+          <tr>
+            <td style="width:49%; vertical-align:top; background:#fff1f2; border:1px solid #fecdd3; border-radius:10px; padding:12px;">
+              <div style="font-size:12px; font-weight:800; color:#be123c; margin-bottom:4px;">BEFORE · 모호한 지시</div>
+              <div style="font-size:13px; color:#881337; line-height:1.5;">"{html.escape(target.prompt_before)}"</div>
+            </td>
+            <td style="width:2%;"></td>
+            <td style="width:49%; vertical-align:top; background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:12px;">
+              <div style="font-size:12px; font-weight:800; color:#1d4ed8; margin-bottom:4px;">AFTER · 고수의 지시</div>
+              <div style="font-size:13px; color:#1e3a8a; line-height:1.5;">"{html.escape(target.prompt_after)}"</div>
+            </td>
+          </tr>
+        </table>
+        """
+
     checklist_html = "".join(
         f"<li style='margin-bottom:4px;'>{html.escape(item)}</li>" for item in target.checklist
     )
@@ -146,12 +147,12 @@ def build_antigravity_guide_email(
           <a href="{html.escape(player_url)}"
              style="display:inline-block; background:#0284c7; color:#ffffff; text-decoration:none;
                     font-weight:700; font-size:15px; padding:13px 24px; border-radius:10px; margin:4px;">
-            {target.lesson_number:02d}강 영상 바로 시청하기 →
+            {target.lesson_number:02d}강 영상 바로 시청하기 ({_fmt_mmss(target.duration_sec)}) →
           </a>
           <a href="{html.escape(mp4_url)}"
              style="display:inline-block; background:#0f172a; color:#38bdf8; text-decoration:none;
                     font-weight:700; font-size:14px; padding:12px 18px; border-radius:10px; border:1px solid #38bdf8; margin:4px;">
-            MP4 직접 열기 ({_fmt_mmss(target.duration_sec)})
+            MP4 직접 열기
           </a>
         </div>
         """
@@ -162,7 +163,7 @@ def build_antigravity_guide_email(
   <div style="max-width:660px; margin:0 auto; background:#ffffff; border-radius:16px; overflow:hidden; border:1px solid #1e293b;">
     <div style="background:#0f172a; color:#f8fafc; padding:26px 28px; border-bottom:3px solid #38bdf8;">
       <div style="font-size:12px; color:#38bdf8; font-weight:700; letter-spacing:0.04em; margin-bottom:8px;">
-        ANTIGRAVITY DAILY VIDEO · {target.lesson_number:02d}강 · {html.escape(target.stage)} · {html.escape(date_label)}
+        ANTIGRAVITY DAILY MASTER · {target.lesson_number:02d}강 · {html.escape(target.stage)} · {html.escape(date_label)}
       </div>
       <h1 style="margin:0 0 8px; font-size:20px; line-height:1.4; color:#ffffff;">
         {html.escape(target.title)}
@@ -175,14 +176,9 @@ def build_antigravity_guide_email(
     <div style="padding:24px 26px;">
       {cta_buttons}
 
-      <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:16px; margin-bottom:18px;">
-        <div style="font-size:13px; font-weight:800; color:#0f172a; margin-bottom:8px;">
-          오늘의 5분 실천 미션
-        </div>
-        <ol style="margin:0; padding-left:20px; font-size:13px; color:#334155; line-height:1.6;">
-          {checklist_html}
-        </ol>
-      </div>
+      {f'<div style="font-size:14px; font-weight:800; color:#0f172a; margin-bottom:8px;">다른 사람들은 어떻게 활용할까?</div>{cases_html}' if cases_html else ''}
+
+      {prompt_compare_html}
 
       <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse; margin-bottom:18px;">
         <tr>
@@ -198,6 +194,15 @@ def build_antigravity_guide_email(
         </tr>
       </table>
 
+      <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:16px; margin-bottom:18px;">
+        <div style="font-size:13px; font-weight:800; color:#0f172a; margin-bottom:8px;">
+          오늘의 10분 실천 체크리스트
+        </div>
+        <ol style="margin:0; padding-left:20px; font-size:13px; color:#334155; line-height:1.6;">
+          {checklist_html}
+        </ol>
+      </div>
+
       <div style="font-size:13px; font-weight:800; color:#0f172a; margin-bottom:8px;">
         실전 코드 · 설정 ({html.escape(target.code_title)})
       </div>
@@ -212,7 +217,7 @@ def build_antigravity_guide_email(
     </div>
 
     <div style="background:#f8fafc; border-top:1px solid #e2e8f0; padding:14px 26px; font-size:12px; color:#64748b; text-align:center;">
-      첨부된 <code>antigravity-guide.html</code>을 열면 1강부터 최신 강좌까지 영상·자막·템플릿을 모두 보실 수 있습니다.
+      첨부된 <code>antigravity-guide.html</code>을 열면 1강부터 최신 강좌까지 영상·자막·사례를 모두 보실 수 있습니다.
     </div>
   </div>
 </body>
@@ -253,19 +258,7 @@ def send_antigravity_guide_email(
     send_date: str | None = None,
     smtp_factory: _SMTPFactory | None = None,
 ) -> None:
-    """Antigravity 영상 강좌 요약 메일을 SMTP를 통해 발송한다.
-
-    Args:
-        config: SMTP 인증 및 수신자 설정.
-        lesson: 발송할 강좌 레코드 (생략 시 1강 기본값 사용).
-        site_base_url: GitHub Pages 루트 URL.
-        guide_html_path: 첨부할 `antigravity-guide.html` 파일 경로.
-        send_date: 제목 표기 날짜(`YYYY-MM-DD`).
-        smtp_factory: 단위 테스트용 SMTP 팩토리.
-
-    Raises:
-        EmailNotificationError: 파일 읽기 또는 SMTP 전송 실패 시 발생.
-    """
+    """Antigravity 영상 강좌 요약 메일을 SMTP를 통해 발송한다."""
     message = build_antigravity_guide_email(
         sender=config.smtp_username,
         recipient=config.recipient_email,

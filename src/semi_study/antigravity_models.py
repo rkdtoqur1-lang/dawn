@@ -15,29 +15,41 @@ class AntigravityTopic(BaseModel):
     key_terms: list[str] = Field(min_length=1)
 
 
-class VideoSceneDraft(BaseModel):
-    """Gemini가 생성하는 단일 영상 씬(약 15초) 대본 및 화면 구성."""
+class RealWorldUseCase(BaseModel):
+    """다른 사용자·실무자가 실제로 활용하는 구체적 사례."""
 
-    scene_number: int = Field(ge=1, le=5)
+    persona: str = Field(min_length=1, description="사용자 역할 예: 백엔드 개발자, 반도체 테스트 엔지니어, 1인 기획자")
+    scenario: str = Field(min_length=10, description="실제 적용 워크플로우 설명")
+    example_prompt: str = Field(min_length=10, description="실제로 입력하는 프롬프트 예시")
+
+
+class VideoSceneDraft(BaseModel):
+    """Gemini가 생성하는 단일 영상 씬(약 25~35초) 대본 및 화면 구성."""
+
+    scene_number: int = Field(ge=1, le=8)
     badge: str = Field(min_length=1)
     heading: str = Field(min_length=1)
-    key_points: list[str] = Field(min_length=2, max_length=3)
+    key_points: list[str] = Field(min_length=2, max_length=4)
     code_title: str = Field(default="")
-    code_lines: list[str] = Field(default_factory=list, max_length=8)
-    tts_script: str = Field(min_length=20)
-    subtitle_text: str = Field(min_length=10)
+    code_lines: list[str] = Field(default_factory=list, max_length=10)
+    tts_script: str = Field(min_length=40)
+    subtitles: list[str] = Field(default_factory=list, min_length=1, max_length=5)
+    subtitle_text: str = Field(default="")
 
 
 class AntigravityLessonDraft(BaseModel):
-    """Gemini Interactions API가 반환하는 일일 Antigravity 영상 강좌 초안 스키마."""
+    """Gemini Interactions API가 반환하는 심화 일일 Antigravity 영상 강좌 초안 스키마."""
 
     summary: str = Field(min_length=20)
     pro_tip: str = Field(min_length=10)
     pitfall: str = Field(min_length=10)
+    prompt_before: str = Field(min_length=10)
+    prompt_after: str = Field(min_length=15)
+    real_world_cases: list[RealWorldUseCase] = Field(min_length=2, max_length=2)
     checklist: list[str] = Field(min_length=3, max_length=3)
     code_title: str = Field(min_length=1)
     code_snippet: str = Field(min_length=10)
-    scenes: list[VideoSceneDraft] = Field(min_length=5, max_length=5)
+    scenes: list[VideoSceneDraft] = Field(min_length=5, max_length=8)
 
 
 class AntigravityChapterMarker(BaseModel):
@@ -65,6 +77,9 @@ class GeneratedAntigravityLesson(BaseModel):
     code_snippet: str = Field(min_length=1)
     pro_tip: str = Field(min_length=1)
     pitfall: str = Field(min_length=1)
+    prompt_before: str = Field(default="")
+    prompt_after: str = Field(default="")
+    real_world_cases: list[RealWorldUseCase] = Field(default_factory=list)
     checklist: list[str] = Field(min_length=1)
     chapters: list[AntigravityChapterMarker] = Field(min_length=1)
 

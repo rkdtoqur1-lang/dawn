@@ -85,7 +85,9 @@ def test_generate_lesson_draft_with_fallback_and_error() -> None:
     client = _FakeClient(output_text=sample_json, fail_first=True)
 
     draft = generate_lesson_draft_with_gemini(topic, model="gemini-3.8-flash", client=client)
-    assert len(draft.scenes) == 5
+    assert len(draft.scenes) == 8
+    assert len(draft.real_world_cases) == 2
+    assert draft.prompt_before and draft.prompt_after
     assert len(client.interactions.called_models) >= 2
 
     empty_client = _FakeClient(output_text="")
@@ -124,6 +126,8 @@ def test_generate_daily_antigravity_video_dry_run_renders_mp4(tmp_path: Path) ->
 
     catalog = AntigravityCatalog.model_validate_json(catalog_path.read_text(encoding="utf-8"))
     assert [item.lesson_number for item in catalog.lessons] == [1, 2]
+    assert len(catalog.lessons[1].chapters) == 8
+    assert len(catalog.lessons[1].real_world_cases) == 2
 
     # 같은 날 --skip-if-today-exists 재실행 시 3강을 만들지 않고 건너뛰는지 검증
     rc2 = cli.main(["--site-dir", str(site_dir), "--dry-run", "--skip-if-today-exists"])

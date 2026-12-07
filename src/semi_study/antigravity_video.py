@@ -1,9 +1,10 @@
-"""Antigravity 일일 영상 강좌(720p MP4, VTT 자막, 포스터) 렌더링 모듈."""
+"""Antigravity 일일 심화 영상 강좌(720p MP4, 문장별 VTT 자막, 포스터) 렌더링 모듈."""
 
 from __future__ import annotations
 
 import logging
 import math
+import re
 import shutil
 import subprocess
 import tempfile
@@ -18,6 +19,7 @@ from semi_study.antigravity_models import (
     AntigravityChapterMarker,
     AntigravityLessonDraft,
     AntigravityTopic,
+    RealWorldUseCase,
     VideoSceneDraft,
 )
 
@@ -36,7 +38,6 @@ ROSE = (248, 113, 113)
 WHITE = (248, 250, 252)
 SLATE_200 = (226, 232, 240)
 SLATE_300 = (203, 213, 225)
-SLATE_400 = (148, 163, 184)
 
 
 @dataclass(frozen=True)
@@ -50,8 +51,17 @@ class FontBundle:
 
 
 @dataclass(frozen=True)
+class SubtitleCue:
+    """음성 길이에 비례 배분된 문장 단위 자막 구간."""
+
+    start: float
+    end: float
+    text: str
+
+
+@dataclass(frozen=True)
 class SceneTiming:
-    """타임라인상의 단일 씬 시작·음성·종료 시각."""
+    """타임라인상의 단일 씬 시작·음성·자막·종료 시각."""
 
     scene: VideoSceneDraft
     wav_path: Path
@@ -59,6 +69,7 @@ class SceneTiming:
     speech_start: float
     speech_end: float
     end: float
+    cues: tuple[SubtitleCue, ...]
 
 
 class VideoRenderError(RuntimeError):
@@ -254,6 +265,33 @@ def _draw_pill(
     draw.text((x + px, y + py - 1), label, font=font, fill=fg)
 
 
+def _split_subtitle_sentences(scene: VideoSceneDraft) -> list[str]:
+    if scene.subtitles:
+        cleaned = [item.strip() for item in scene.subtitles if item.strip()]
+        if cleaned:
+            return cleaned
+    fallback = scene.subtitle_text.strip() or scene.tts_script.strip()
+    parts = [p.strip() for p in re.split(r"(?<=[.!?])\s+", fallback) if p.strip()]
+    return parts or [fallback]
+
+
+def _build_scene_cues(
+    scene: VideoSceneDraft, sp_start: float, sp_end: float
+) -> tuple[SubtitleCue, ...]:
+    sentences = _split_subtitle_sentences(scene)
+    weights = [max(1, len(s)) for s in sentences]
+    total_w = float(sum(weights))
+    span = max(0.5, sp_end - sp_start)
+    cues: list[SubtitleCue] = []
+    cur = sp_start
+    for idx, (text, w) in enumerate(zip(sentences, weights, strict=True)):
+        seg_dur = span * (w / total_w)
+        nxt = sp_end if idx == len(sentences) - 1 else cur + seg_dur
+        cues.append(SubtitleCue(start=cur, end=nxt, text=text))
+        cur = nxt
+    return tuple(cues)
+
+
 def _load_wav_48k(path: Path) -> np.ndarray:
     with wave.open(str(path), "rb") as wf:
         sr = wf.getframerate()
@@ -326,10 +364,8 @@ def _synth_ambient_bgm(total_sec: float) -> np.ndarray:
             pan = 0.35 + 0.3 * (j / 4.0)
             pad_l += w * (osc1 * (1.0 - pan) + osc2 * pan)
             pad_r += w * (osc2 * (1.0 - pan) + osc1 * pan)
-        bass_pulse = (
-            0.18
-            * np.sin(2.0 * np.pi * basses[idx] * tm)
-            * (0.75 + 0.25 * np.sin(2.0 * np.pi * 0.75 * local_t[mask]))
+        bass_pulse = 0.18 * np.sin(2.0 * np.pi * basses[idx] * tm) * (
+            0.75 + 0.25 * np.sin(2.0 * np.pi * 0.75 * local_t[mask])
         )
         left[mask] = (pad_l + bass_pulse) * em
         right[mask] = (pad_r + bass_pulse) * em
@@ -358,13 +394,14 @@ def _build_timeline_and_mix(
         clip = _load_wav_48k(wav_path)
         clip_dur = max(3.5, len(clip) / float(SAMPLE_RATE))
         lead_in = 0.30
-        tail_pad = 0.80 if idx == len(scenes) - 1 else 0.40
+        tail_pad = 0.85 if idx == len(scenes) - 1 else 0.45
         seg_start = cur_t
         sp_start = cur_t + lead_in
         sp_end = sp_start + clip_dur
         seg_end = sp_end + tail_pad
 
         speech_clips.append((sp_start, clip))
+        cues = _build_scene_cues(scene, sp_start, sp_end)
         timings.append(
             SceneTiming(
                 scene=scene,
@@ -373,11 +410,12 @@ def _build_timeline_and_mix(
                 speech_start=sp_start,
                 speech_end=sp_end,
                 end=seg_end,
+                cues=cues,
             )
         )
         cur_t = seg_end
 
-    total_sec = cur_t + 0.45
+    total_sec = cur_t + 0.50
     n_total = int(math.ceil(total_sec * SAMPLE_RATE))
 
     speech_track = np.zeros(n_total, dtype=np.float32)
@@ -393,7 +431,9 @@ def _build_timeline_and_mix(
 
     kernel = int(0.08 * SAMPLE_RATE)
     if kernel > 1:
-        duck_mask = np.convolve(duck_mask, np.ones(kernel, dtype=np.float32) / kernel, mode="same").astype(np.float32)
+        duck_mask = np.convolve(
+            duck_mask, np.ones(kernel, dtype=np.float32) / kernel, mode="same"
+        ).astype(np.float32)
 
     bgm = _synth_ambient_bgm(total_sec)
     mix = bgm[:n_total] * (0.20 * duck_mask[:, None]) + np.stack(
@@ -420,11 +460,14 @@ def _build_timeline_and_mix(
         return f"{h:02d}:{m:02d}:{s:02d}.{rem:03d}"
 
     vtt_lines = ["WEBVTT", ""]
-    for idx, seg in enumerate(timings, start=1):
-        vtt_lines.append(str(idx))
-        vtt_lines.append(f"{fmt_vtt(seg.speech_start)} --> {fmt_vtt(seg.speech_end + 0.2)}")
-        vtt_lines.append(seg.scene.subtitle_text)
-        vtt_lines.append("")
+    cue_num = 1
+    for seg in timings:
+        for cue in seg.cues:
+            vtt_lines.append(str(cue_num))
+            vtt_lines.append(f"{fmt_vtt(cue.start)} --> {fmt_vtt(cue.end + 0.15)}")
+            vtt_lines.append(cue.text)
+            vtt_lines.append("")
+            cue_num += 1
     out_vtt.parent.mkdir(parents=True, exist_ok=True)
     out_vtt.write_text("\n".join(vtt_lines), encoding="utf-8")
 
@@ -449,6 +492,71 @@ def _make_backdrop() -> Image.Image:
     return base
 
 
+def _draw_case_study_scene(
+    draw: ImageDraw.ImageDraw,
+    *,
+    case: RealWorldUseCase,
+    scene: VideoSceneDraft,
+    dy: int,
+    accent: tuple[int, int, int],
+    f_badge: ImageFont.FreeTypeFont,
+    f_card_t: ImageFont.FreeTypeFont,
+    f_body: ImageFont.FreeTypeFont,
+    f_ko_code: ImageFont.FreeTypeFont,
+    f_mono: ImageFont.FreeTypeFont,
+) -> None:
+    """실전 사례 씬(3·4씬)의 페르소나 워크플로우와 실제 입력 프롬프트 카드를 그린다."""
+    _draw_glass(
+        draw,
+        (52, 224 + dy, 740, 608 + dy),
+        radius=18,
+        fill=(15, 25, 50, 232),
+        outline=(*accent, 175),
+        width=2,
+    )
+    _draw_pill(draw, (76, 246 + dy), f"실무 페르소나 · {case.persona}", f_badge, bg=(*accent, 42), fg=accent)
+    draw.text((76, 290 + dy), "실제 활용 워크플로우", font=f_card_t, fill=WHITE)
+    used_h = _draw_wrapped(draw, (76, 334 + dy), case.scenario, f_body, SLATE_200, 636, line_gap=7)
+
+    # Secondary bullets below scenario if space remains
+    by = max(448 + dy, 352 + used_h + dy)
+    for kp in scene.key_points[:2]:
+        if by > 565 + dy:
+            break
+        draw.ellipse((78, by + 8, 86, by + 16), fill=EMERALD)
+        uh = _draw_wrapped(draw, (100, by), kp, f_body, SLATE_300, 610, line_gap=5)
+        by += max(34, uh + 10)
+
+    # Right: Real prompt card
+    _draw_glass(
+        draw,
+        (764, 224 + dy, WIDTH - 52, 608 + dy),
+        radius=18,
+        fill=(9, 14, 28, 240),
+        outline=(52, 211, 153, 150),
+        width=2,
+    )
+    _draw_pill(draw, (788, 246 + dy), "실제 입력 프롬프트 예시", f_badge, bg=(52, 211, 153, 42), fg=EMERALD)
+    draw.rounded_rectangle(
+        (788, 296 + dy, WIDTH - 76, 580 + dy),
+        radius=14,
+        fill=(16, 24, 44, 240),
+        outline=(56, 189, 248, 85),
+        width=1,
+    )
+    p_font = f_mono if _is_pure_ascii(case.example_prompt) else f_ko_code
+    _draw_wrapped(draw, (808, 320 + dy), f'"{case.example_prompt}"', p_font, WHITE, 376, line_gap=8)
+
+
+def _find_active_cue(seg: SceneTiming, t: float) -> tuple[int, str | None]:
+    if not (seg.speech_start - 0.1 <= t <= seg.speech_end + 0.2):
+        return (0, None)
+    for idx, cue in enumerate(seg.cues):
+        if t <= cue.end or idx == len(seg.cues) - 1:
+            return (idx, cue.text)
+    return (0, None)
+
+
 def _render_frame(
     backdrop: Image.Image,
     fonts: FontBundle,
@@ -458,6 +566,8 @@ def _render_frame(
     timings: list[SceneTiming],
     total_sec: float,
     t: float,
+    sub_step: int,
+    cue_text: str | None,
 ) -> Image.Image:
     seg = timings[-1]
     for candidate in timings:
@@ -467,13 +577,14 @@ def _render_frame(
 
     scene = seg.scene
     st = max(0.0, t - seg.start)
+    total_scenes = len(timings)
     frame = backdrop.copy()
     draw = ImageDraw.Draw(frame, "RGBA")
 
     f_badge = _load_font(font_cache, fonts.bold, 15)
     f_hud = _load_font(font_cache, fonts.medium, 16)
-    f_h1 = _load_font(font_cache, fonts.bold, 34)
-    f_sub = _load_font(font_cache, fonts.regular, 19)
+    f_h1 = _load_font(font_cache, fonts.bold, 33)
+    f_sub = _load_font(font_cache, fonts.regular, 18)
     f_card_t = _load_font(font_cache, fonts.bold, 21)
     f_body = _load_font(font_cache, fonts.regular, 18)
     f_mono = _load_font(font_cache, fonts.mono, 16)
@@ -500,23 +611,19 @@ def _render_frame(
         py=4,
     )
     draw.text(
-        (270, 28),
-        f"SCENE {scene.scene_number} / 05  ·  {topic.stage}",
+        (264, 28),
+        f"SCENE {scene.scene_number:02d} / {total_scenes:02d}  ·  {topic.stage}",
         font=f_hud,
         fill=SLATE_200,
     )
 
-    # 5-segment progress indicator
-    seg_x0 = 860
+    # Segmented chapter progress indicator
+    seg_x0 = 840
     seg_gap = 6
-    seg_w = (362 - seg_gap * 4) // 5
-    for idx in range(5):
+    seg_w = (382 - seg_gap * (total_scenes - 1)) // total_scenes
+    for idx in range(total_scenes):
         sx0 = seg_x0 + idx * (seg_w + seg_gap)
-        col = (
-            EMERALD
-            if idx + 1 < scene.scene_number
-            else (CYAN if idx + 1 == scene.scene_number else (51, 65, 85))
-        )
+        col = EMERALD if idx + 1 < scene.scene_number else (CYAN if idx + 1 == scene.scene_number else (51, 65, 85))
         draw.rounded_rectangle((sx0, 34, sx0 + seg_w, 44), radius=5, fill=col)
 
     prog_w = int((WIDTH - 104) * _clamp01(t / total_sec))
@@ -526,12 +633,12 @@ def _render_frame(
 
     # Main Title Area
     p = _ease_out(st / 0.45)
-    dy = int((1.0 - p) * 18)
-    accents = [CYAN, INDIGO, EMERALD, AMBER, EMERALD]
+    dy = int((1.0 - p) * 16)
+    accents = [CYAN, INDIGO, EMERALD, CYAN, EMERALD, AMBER, ROSE, EMERALD]
     accent = accents[(scene.scene_number - 1) % len(accents)]
     _draw_pill(
         draw,
-        (52, 84 + dy),
+        (52, 82 + dy),
         scene.badge,
         f_badge,
         bg=(*accent, 42),
@@ -540,15 +647,43 @@ def _render_frame(
         px=12,
         py=4,
     )
-    draw.text((52, 126 + dy), scene.heading, font=f_h1, fill=WHITE)
-    _draw_wrapped(draw, (52, 176 + dy), topic.title, f_sub, SLATE_300, WIDTH - 104, line_gap=4)
+    draw.text((52, 122 + dy), scene.heading, font=f_h1, fill=WHITE)
+    _draw_wrapped(draw, (52, 170 + dy), topic.title, f_sub, SLATE_300, WIDTH - 104, line_gap=4)
 
-    # Scene-specific Content Area (y=224..616)
-    if scene.scene_number == 3 and scene.code_lines:
-        # Left IDE Code Window + Right Key Points
+    # Scene Layouts
+    if scene.scene_number == 3 and len(draft.real_world_cases) >= 1:
+        _draw_case_study_scene(
+            draw,
+            case=draft.real_world_cases[0],
+            scene=scene,
+            dy=dy,
+            accent=EMERALD,
+            f_badge=f_badge,
+            f_card_t=f_card_t,
+            f_body=f_body,
+            f_ko_code=f_ko_code,
+            f_mono=f_mono,
+        )
+
+    elif scene.scene_number == 4 and len(draft.real_world_cases) >= 2:
+        _draw_case_study_scene(
+            draw,
+            case=draft.real_world_cases[1],
+            scene=scene,
+            dy=dy,
+            accent=CYAN,
+            f_badge=f_badge,
+            f_card_t=f_card_t,
+            f_body=f_body,
+            f_ko_code=f_ko_code,
+            f_mono=f_mono,
+        )
+
+    elif scene.scene_number in (3, 5) and (scene.code_lines or draft.code_snippet):
+        lines_to_show = scene.code_lines or draft.code_snippet.splitlines()[:9]
         _draw_glass(
             draw,
-            (52, 224 + dy, 742, 608 + dy),
+            (52, 224 + dy, 756, 608 + dy),
             radius=18,
             fill=(8, 13, 26, 240),
             outline=(*accent, 150),
@@ -556,39 +691,94 @@ def _render_frame(
         )
         for di, dc in enumerate((ROSE, AMBER, EMERALD)):
             draw.ellipse((74 + di * 18, 242 + dy, 84 + di * 18, 252 + dy), fill=dc)
-        title_font = f_mono if _is_pure_ascii(scene.code_title or draft.code_title) else f_ko_code
-        draw.text(
-            (140, 238 + dy), scene.code_title or draft.code_title, font=title_font, fill=SLATE_300
-        )
-        draw.line([(54, 268 + dy), (740, 268 + dy)], fill=(51, 65, 85, 180), width=1)
+        c_title = scene.code_title or draft.code_title
+        title_font = f_mono if _is_pure_ascii(c_title) else f_ko_code
+        draw.text((140, 238 + dy), c_title, font=title_font, fill=SLATE_300)
+        draw.line([(54, 268 + dy), (754, 268 + dy)], fill=(51, 65, 85, 180), width=1)
 
-        scan = int((st * 1.8) % max(1, len(scene.code_lines)))
-        for li, raw_line in enumerate(scene.code_lines[:8]):
-            ly = 286 + li * 38 + dy
+        scan = sub_step % max(1, len(lines_to_show))
+        for li, raw_line in enumerate(lines_to_show[:9]):
+            ly = 282 + li * 34 + dy
             if li == scan:
-                draw.rounded_rectangle(
-                    (66, ly - 4, 728, ly + 26), radius=6, fill=(56, 189, 248, 34)
-                )
+                draw.rounded_rectangle((66, ly - 4, 742, ly + 24), radius=6, fill=(56, 189, 248, 36))
             ln_font = f_mono if _is_pure_ascii(raw_line) else f_ko_code
             draw.text((78, ly), raw_line, font=ln_font, fill=SLATE_200)
 
         _draw_glass(
             draw,
-            (766, 224 + dy, WIDTH - 52, 608 + dy),
+            (778, 224 + dy, WIDTH - 52, 608 + dy),
             radius=18,
             fill=(15, 24, 48, 224),
             outline=(56, 189, 248, 95),
             width=2,
         )
-        draw.text((792, 248 + dy), "실전 적용 포인트", font=f_card_t, fill=CYAN)
-        py = 296 + dy
-        for kp in scene.key_points:
-            draw.ellipse((794, py + 8, 802, py + 16), fill=EMERALD)
-            used = _draw_wrapped(draw, (814, py), kp, f_body, SLATE_200, 392, line_gap=5)
-            py += max(42, used + 18)
+        draw.text((804, 248 + dy), "라인별 실무 포인트", font=f_card_t, fill=CYAN)
+        py = 294 + dy
+        for kp in scene.key_points[:3]:
+            draw.ellipse((806, py + 8, 814, py + 16), fill=EMERALD)
+            used = _draw_wrapped(draw, (826, py), kp, f_body, SLATE_200, 380, line_gap=5)
+            py += max(42, used + 16)
 
-    elif scene.scene_number == 4:
-        # Split Pro Tip vs Pitfall
+    elif scene.scene_number == 6:
+        # Prompt Before vs After Split Comparison
+        _draw_glass(
+            draw,
+            (52, 224 + dy, 628, 494 + dy),
+            radius=18,
+            fill=(34, 20, 36, 232),
+            outline=(248, 113, 113, 175),
+            width=2,
+        )
+        _draw_pill(draw, (76, 244 + dy), "BEFORE · 어설픈 지시", f_badge, bg=(248, 113, 113, 45), fg=ROSE)
+        _draw_wrapped(
+            draw,
+            (76, 294 + dy),
+            f'"{draft.prompt_before}"',
+            f_card_t,
+            SLATE_200,
+            524,
+            line_gap=7,
+        )
+
+        _draw_glass(
+            draw,
+            (652, 224 + dy, WIDTH - 52, 494 + dy),
+            radius=18,
+            fill=(14, 34, 58, 236),
+            outline=(52, 211, 153, 205),
+            width=2,
+        )
+        _draw_pill(draw, (676, 244 + dy), "AFTER · 고수의 구조화 지시", f_badge, bg=(52, 211, 153, 45), fg=EMERALD)
+        _draw_wrapped(
+            draw,
+            (676, 294 + dy),
+            f'"{draft.prompt_after}"',
+            f_body,
+            WHITE,
+            524,
+            line_gap=7,
+        )
+
+        _draw_glass(
+            draw,
+            (52, 514 + dy, WIDTH - 52, 608 + dy),
+            radius=16,
+            fill=(15, 24, 48, 224),
+            outline=(56, 189, 248, 120),
+            width=1,
+        )
+        _draw_wrapped(
+            draw,
+            (76, 536 + dy),
+            "핵심 차이: 대상 파일 · 합의 절차(/plan) · 완료 검증 기준(pytest/ruff)을 한 문장에 담아 재작업을 막습니다.",
+            f_body,
+            CYAN,
+            WIDTH - 152,
+            line_gap=5,
+        )
+
+    elif scene.scene_number in (4, 7):
+        # Pro Tip vs Pitfall
         _draw_glass(
             draw,
             (52, 224 + dy, 628, 444 + dy),
@@ -597,14 +787,7 @@ def _render_frame(
             outline=(52, 211, 153, 180),
             width=2,
         )
-        _draw_pill(
-            draw,
-            (76, 244 + dy),
-            "PRO TIP · 고수의 습관",
-            f_badge,
-            bg=(52, 211, 153, 45),
-            fg=EMERALD,
-        )
+        _draw_pill(draw, (76, 244 + dy), "PRO TIP · 고수의 습관", f_badge, bg=(52, 211, 153, 45), fg=EMERALD)
         _draw_wrapped(draw, (76, 290 + dy), draft.pro_tip, f_body, WHITE, 526, line_gap=6)
 
         _draw_glass(
@@ -615,9 +798,7 @@ def _render_frame(
             outline=(248, 113, 113, 170),
             width=2,
         )
-        _draw_pill(
-            draw, (676, 244 + dy), "PITFALL · 흔한 실수", f_badge, bg=(248, 113, 113, 45), fg=ROSE
-        )
+        _draw_pill(draw, (676, 244 + dy), "PITFALL · 흔한 실수", f_badge, bg=(248, 113, 113, 45), fg=ROSE)
         _draw_wrapped(draw, (676, 290 + dy), draft.pitfall, f_body, SLATE_200, 526, line_gap=6)
 
         _draw_glass(
@@ -628,40 +809,41 @@ def _render_frame(
             outline=(251, 191, 36, 120),
             width=1,
         )
-        py = 486 + dy
+        py = 484 + dy
         for kp in scene.key_points[:2]:
             draw.ellipse((78, py + 8, 86, py + 16), fill=AMBER)
             used = _draw_wrapped(draw, (100, py), kp, f_body, SLATE_200, WIDTH - 178, line_gap=4)
             py += max(38, used + 12)
 
-    elif scene.scene_number == 5:
-        # 3-card Mission Checklist
+    elif scene.scene_number == 8 or (scene.scene_number == total_scenes):
+        # Final Action Mission Checklist
         cols = [CYAN, INDIGO, EMERALD]
         cw = 374
         gap = 27
         for i, item in enumerate(draft.checklist[:3]):
             cx0 = 52 + i * (cw + gap)
             col = cols[i % 3]
-            ready = st > i * 1.4
+            ready = sub_step >= i
             _draw_glass(
                 draw,
-                (cx0, 236 + dy, cx0 + cw, 594 + dy),
+                (cx0, 234 + dy, cx0 + cw, 594 + dy),
                 radius=20,
                 fill=(16, 28, 55, 236) if ready else (13, 21, 42, 195),
                 outline=(*col, 225) if ready else (*col, 85),
                 width=2,
             )
-            _draw_pill(draw, (cx0 + 22, 260 + dy), f"STEP {i + 1}", f_badge, bg=(*col, 45), fg=col)
-            _draw_wrapped(draw, (cx0 + 22, 316 + dy), item, f_card_t, WHITE, cw - 44, line_gap=7)
+            _draw_pill(draw, (cx0 + 22, 258 + dy), f"STEP {i + 1}", f_badge, bg=(*col, 45), fg=col)
+            _draw_wrapped(draw, (cx0 + 22, 314 + dy), item, f_card_t, WHITE, cw - 44, line_gap=7)
 
     else:
         # Scene 1 or 2: Key Point Cards Stack
-        n_cards = len(scene.key_points)
-        card_h = 104 if n_cards == 3 else 156
-        gap = 18
-        for i, kp in enumerate(scene.key_points):
-            cy0 = 232 + i * (card_h + gap) + dy
-            active = int(st * 0.7) % n_cards == i
+        pts = scene.key_points[:3]
+        n_cards = len(pts)
+        card_h = 108 if n_cards == 3 else 160
+        gap = 16
+        for i, kp in enumerate(pts):
+            cy0 = 230 + i * (card_h + gap) + dy
+            active = (sub_step % n_cards) == i
             _draw_glass(
                 draw,
                 (52, cy0, WIDTH - 52, cy0 + card_h),
@@ -689,9 +871,9 @@ def _render_frame(
             )
 
     # Bottom Glass Subtitle Pill
-    if seg.speech_start - 0.1 <= t <= seg.speech_end + 0.2:
+    if cue_text:
         f_capt = _load_font(font_cache, fonts.medium, 19)
-        lines = _wrap_text(f_capt, scene.subtitle_text, 1020)
+        lines = _wrap_text(f_capt, cue_text, 1020)
         ascent, descent = f_capt.getmetrics()
         lh = ascent + descent + 4
         bh = len(lines) * lh + 16
@@ -730,22 +912,7 @@ def render_antigravity_lesson_video(
     out_vtt: Path,
     out_poster: Path,
 ) -> tuple[float, list[AntigravityChapterMarker]]:
-    """대본과 음성 파일을 결합해 720p MP4, WebVTT 자막, 포스터 이미지를 렌더링한다.
-
-    Args:
-        topic: 강좌 주제 메타데이터.
-        draft: 5개 씬 대본 모델.
-        wav_paths: 5개 씬별 WAV 경로.
-        out_mp4: 출력 MP4 파일 경로.
-        out_vtt: 출력 VTT 자막 파일 경로.
-        out_poster: 출력 포스터 JPG 경로.
-
-    Returns:
-        `(총 영상 길이(초), 챕터 타임스탬프 목록)` 튜플.
-
-    Raises:
-        VideoRenderError: FFmpeg, 폰트, 인코딩 실패 시 발생.
-    """
+    """대본과 음성 파일을 결합해 720p MP4, 문장별 WebVTT 자막, 포스터 이미지를 렌더링한다."""
     ffmpeg_bin = resolve_ffmpeg_binary()
     fonts = resolve_font_bundle()
     font_cache: dict[tuple[str, int], ImageFont.FreeTypeFont] = {}
@@ -756,12 +923,15 @@ def render_antigravity_lesson_video(
         master_wav = tmp_dir / "master.wav"
         ffmpeg_log = tmp_dir / "ffmpeg.log"
 
-        timings, total_sec = _build_timeline_and_mix(draft.scenes, wav_paths, master_wav, out_vtt)
+        timings, total_sec = _build_timeline_and_mix(
+            draft.scenes, wav_paths, master_wav, out_vtt
+        )
 
-        # Save poster from Scene 1 peak moment
+        # Save poster from Scene 1 settled moment
         poster_t = (timings[0].speech_start + timings[0].speech_end) * 0.5
+        _, poster_cue = _find_active_cue(timings[0], poster_t)
         poster_img = _render_frame(
-            backdrop, fonts, font_cache, topic, draft, timings, total_sec, poster_t
+            backdrop, fonts, font_cache, topic, draft, timings, total_sec, poster_t, 0, poster_cue
         )
         out_poster.parent.mkdir(parents=True, exist_ok=True)
         poster_img.save(out_poster, quality=88)
@@ -803,6 +973,8 @@ def render_antigravity_lesson_video(
             str(out_mp4),
         ]
 
+        last_key: tuple[int, int, int, int, int] | None = None
+        cached_bytes = b""
         with ffmpeg_log.open("wb") as log_handle:
             proc = subprocess.Popen(
                 cmd,
@@ -813,17 +985,47 @@ def render_antigravity_lesson_video(
             assert proc.stdin is not None
             try:
                 for frame_idx in range(n_frames):
-                    frame = _render_frame(
-                        backdrop,
-                        fonts,
-                        font_cache,
-                        topic,
-                        draft,
-                        timings,
-                        total_sec,
-                        frame_idx / float(FPS),
+                    t = frame_idx / float(FPS)
+                    seg = timings[-1]
+                    for candidate in timings:
+                        if t < candidate.end:
+                            seg = candidate
+                            break
+                    st = max(0.0, t - seg.start)
+                    sub_step = int(st / 1.5)
+                    cue_idx, cue_text = _find_active_cue(seg, t)
+                    prog_bucket = int(_clamp01(t / total_sec) * 320)
+
+                    # During entry ease-out or global fade, render every frame smoothly;
+                    # otherwise reuse rendered RGB bytes when visual state hasn't changed.
+                    anim_bucket = (
+                        frame_idx
+                        if (st < 0.48 or t < 0.35 or t > total_sec - 0.5)
+                        else -1
                     )
-                    proc.stdin.write(frame.tobytes())
+                    state_key = (
+                        seg.scene.scene_number,
+                        anim_bucket,
+                        sub_step,
+                        cue_idx if cue_text else -1,
+                        prog_bucket,
+                    )
+                    if state_key != last_key:
+                        frame = _render_frame(
+                            backdrop,
+                            fonts,
+                            font_cache,
+                            topic,
+                            draft,
+                            timings,
+                            total_sec,
+                            t,
+                            sub_step,
+                            cue_text,
+                        )
+                        cached_bytes = frame.tobytes()
+                        last_key = state_key
+                    proc.stdin.write(cached_bytes)
             finally:
                 proc.stdin.close()
             rc = proc.wait()

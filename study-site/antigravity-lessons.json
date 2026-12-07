@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-07T20:47:48+09:00",
+  "updated_at": "2026-12-07T20:58:28+09:00",
   "lessons": [
     {
       "lesson_number": 1,
@@ -16,6 +16,20 @@
       "code_snippet": "# Project Rules (GEMINI.md)\n- Language: Python 3.12+ / uv (`uv run` 사용)\n- 모든 함수에 Type Hint 명시, Docstring은 한국어 작성\n- 사용자 승인 없이 새 외부 패키지 설치 금지\n- .env / API 키 / 비밀번호 코드 하드코딩 금지\n\n## 작업 완료 전 필수 검증\n1. `uv run ruff check .`\n2. `uv run mypy .`\n3. `uv run pytest`",
       "pro_tip": "규칙(GEMINI.md)은 불변 원칙만 간결히 적고, 반복 절차는 .agents/skills/로 분리하세요.",
       "pitfall": "모든 지시를 채팅창에 매번 복붙하거나, 검증 명령 실행 없이 '완료' 보고만 믿지 마세요.",
+      "prompt_before": "이 코드 좀 고쳐주고 테스트도 만들어줘",
+      "prompt_after": "/plan 먼저 세워줘. 수정 전 기존 테스트 구조 확인하고, 완료 후 uv run ruff check . 와 uv run pytest 통과 결과까지 보여줘.",
+      "real_world_cases": [
+        {
+          "persona": "풀스택 · 자동화 개발자",
+          "scenario": "프로젝트 루트에 GEMINI.md로 스택·검증 명령을 고정해 두고, 큰 기능은 /plan으로 먼저 합의한 뒤 research 서브에이전트로 코드를 탐색하게 합니다.",
+          "example_prompt": "/plan 결제 모듈에 환불 예외 처리를 추가할 계획부터 세워줘."
+        },
+        {
+          "persona": "엔지니어 · 개인 학습 허브 운영자",
+          "scenario": "반복 학습 노트 생성과 이메일 알림, 이력서 첨삭 같은 루틴을 .agents/skills/로 패키징하고 GitHub Actions·스케줄과 연결해 매일 자동화합니다.",
+          "example_prompt": "오늘 새로 배운 주제를 정리해서 study-site에 반영하고 검증해줘."
+        }
+      ],
       "checklist": [
         "프로젝트 루트에 10줄짜리 GEMINI.md 규칙 만들기",
         "주 2회 이상 쓰는 프롬프트 1개를 .agents/skills/로 저장하기",
@@ -79,6 +93,9 @@
       "code_snippet": "# Constraints\n- Python 3.10+ strict typing\n- No mutable default arguments\n\n# Verification\n- Run pytest before finalizing\n- Keep file under 24KB Cap",
       "pro_tip": "프로젝트 루트와 하위 폴더의 GEMINI.md는 결합도가 높은 파일별 규칙만 간결하게 분리하여 이십사 킬로바이트 제한을 방어하세요.",
       "pitfall": "모든 지시사항을 하나의 파일에 구구절절 적어 에이전트의 컨텍스트를 낭비하고 토큰 제한을 초과하는 실수",
+      "prompt_before": "",
+      "prompt_after": "",
+      "real_world_cases": [],
       "checklist": [
         "프로젝트 루트에 GEMINI.md 생성하기",
         "Constraints와 Verification 섹션 작성하기",

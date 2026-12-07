@@ -273,6 +273,56 @@
       color: var(--text-sub);
     }
 
+    .case-item {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(11, 18, 36, 0.78);
+      border: 1px solid var(--border-soft);
+      margin-bottom: 10px;
+    }
+    .case-persona {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+    .case-scenario {
+      font-size: 0.88rem;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+    }
+    .case-prompt {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.78rem;
+      color: #e2e8f0;
+      background: #060a14;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .compare-before {
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(248, 113, 113, 0.08);
+      border: 1px solid rgba(248, 113, 113, 0.3);
+      font-size: 0.87rem;
+      color: #fee2e2;
+    }
+    .compare-after {
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(52, 211, 153, 0.1);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      font-size: 0.87rem;
+      color: #d1fae5;
+    }
+
     .code-wrap {
       position: relative;
       background: #060a14;
@@ -355,6 +405,27 @@
       </aside>
     </section>
 
+    <section class="detail-grid" aria-label="실전 활용 사례 및 비교">
+      <article class="section-card">
+        <h2>다른 사람들은 어떻게 활용할까? (실전 사례)</h2>
+        <div id="cases-list"></div>
+      </article>
+
+      <article class="section-card">
+        <h2>프롬프트 Before → After 비교</h2>
+        <div class="compare-grid" style="margin-bottom: 0;">
+          <div class="compare-before">
+            <div style="font-size:0.76rem; font-weight:800; color:#fda4af; margin-bottom:6px;">BEFORE · 모호한 지시</div>
+            <div id="prompt-before">-</div>
+          </div>
+          <div class="compare-after">
+            <div style="font-size:0.76rem; font-weight:800; color:#6ee7b7; margin-bottom:6px;">AFTER · 고수의 지시</div>
+            <div id="prompt-after">-</div>
+          </div>
+        </div>
+      </article>
+    </section>
+
     <section class="detail-grid" aria-label="강좌 실전 요약">
       <article class="section-card">
         <h2 id="code-title">실전 코드 · 설정</h2>
@@ -365,7 +436,7 @@
       </article>
 
       <article class="section-card">
-        <h2>실전 팁 · 흔한 실수 · 오늘의 5분 미션</h2>
+        <h2>실전 팁 · 흔한 실수 · 오늘의 10분 미션</h2>
         <div class="tip-box"><strong>PRO TIP:</strong> <span id="pro-tip"></span></div>
         <div class="pitfall-box" style="margin-bottom: 14px;"><strong>주의할 실수:</strong> <span id="pitfall"></span></div>
         <ol class="mission-list" id="mission-list"></ol>
@@ -442,6 +513,26 @@
       document.getElementById("code-snippet").textContent = target.code_snippet;
       document.getElementById("pro-tip").textContent = target.pro_tip;
       document.getElementById("pitfall").textContent = target.pitfall;
+      document.getElementById("prompt-before").textContent = target.prompt_before || "이 코드 좀 고쳐줘";
+      document.getElementById("prompt-after").textContent = target.prompt_after || "규칙을 먼저 확인하고 계획 합의 후 테스트 통과까지 보여줘";
+
+      const casesEl = document.getElementById("cases-list");
+      casesEl.innerHTML = "";
+      (target.real_world_cases || []).forEach((c) => {
+        const div = document.createElement("div");
+        div.className = "case-item";
+        const pEl = document.createElement("div");
+        pEl.className = "case-persona";
+        pEl.textContent = c.persona;
+        const sEl = document.createElement("div");
+        sEl.className = "case-scenario";
+        sEl.textContent = c.scenario;
+        const prEl = document.createElement("div");
+        prEl.className = "case-prompt";
+        prEl.textContent = `"${c.example_prompt}"`;
+        div.append(pEl, sEl, prEl);
+        casesEl.appendChild(div);
+      });
 
       const missionEl = document.getElementById("mission-list");
       missionEl.innerHTML = "";
