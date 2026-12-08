@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-07T11:27:09+09:00",
+  "updated_at": "2026-12-08T16:04:17+09:00",
   "lessons": [
     {
       "lesson_number": 2,
@@ -476,6 +476,116 @@
           ],
           "answer_index": 2,
           "explanation": "컷라인을 너무 조이면(σ 범위를 지나치게 좁히면) 양품임에도 불량 처리되는 Over-kill이 발생하여 원가 경쟁력과 수율에 타격을 줍니다."
+        }
+      ]
+    },
+    {
+      "lesson_number": 6,
+      "stage": "3단계 · 메모리 & ATE 확장",
+      "title": "SiC 파워 반도체 vs 메모리(DRAM · 3D NAND · HBM) 공정·소자 핵심 비교",
+      "summary": "고내압 수직 파워 소자와 초미세 전하 저장 메모리(DRAM 1T1C, 3D NAND, HBM TSV)의 소자 물리학적 차이와 공정 패러다임을 Wafer Probe 및 ATE DC Test 관점에서 심층 비교합니다.",
+      "published_date": "2026-12-08",
+      "tags": [
+        "DRAM 1T1C",
+        "3D NAND Charge Trap",
+        "HARC 식각",
+        "HBM TSV",
+        "Hybrid Bonding",
+        "BV_dss",
+        "R_ds(on)"
+      ],
+      "key_metrics": [
+        {
+          "label": "SiC BV_dss",
+          "value": "1.2kV ~ 3.3kV+",
+          "note": "고내압 수직 드리프트층 에피택시 및 Bevel Edge Termination(BET) 설계 필수"
+        },
+        {
+          "label": "DRAM Capacitor Aspect Ratio",
+          "value": "> 60:1 (HARC)",
+          "note": "초고높이 실린더 구조로 인한 리닝(Leaning) 및 잔류 응력 모니터링 중요"
+        },
+        {
+          "label": "HBM TSV Pitch / Density",
+          "value": "< 30 µm (Fine-pitch)",
+          "note": "마이크로 범프(Micro-bump) 및 하이브리드 본딩(Hybrid Bonding) 정렬 불량 스크리닝"
+        }
+      ],
+      "diagram": {
+        "title": "SiC 수직 파워 MOSFET vs DRAM 1T1C vs 3D NAND 구조 비교",
+        "caption": "고전압을 다루는 와이드 밴드가드 수직형 파워 소자와 초미세 전하 저장을 위한 메모리 셀(HARC, CTF)의 단면 패러다임 대비",
+        "svg_markup": "<svg viewBox=\"0 0 640 320\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"640\" height=\"320\" fill=\"#0f172a\"/><g transform=\"translate(30, 30)\"><rect width=\"170\" height=\"240\" rx=\"6\" fill=\"#1e293b\" stroke=\"#3b82f6\" stroke-width=\"2\"/><text x=\"85\" y=\"25\" fill=\"#93c5fd\" font-size=\"13\" font-weight=\"bold\" text-anchor=\"middle\">SiC Power MOSFET</text><rect x=\"20\" y=\"45\" width=\"130\" height=\"30\" fill=\"#334155\"/><text x=\"85\" y=\"65\" fill=\"#f8fafc\" font-size=\"11\" text-anchor=\"middle\">Source / Gate (Top)</text><rect x=\"30\" y=\"85\" width=\"110\" height=\"90\" fill=\"#1e3a8a\"/><text x=\"85\" y=\"135\" fill=\"#93c5fd\" font-size=\"11\" text-anchor=\"middle\">Drift Epi Layer</text><rect x=\"20\" y=\"185\" width=\"130\" height=\"35\" fill=\"#0f172a\" stroke=\"#60a5fa\"/><text x=\"85\" y=\"207\" fill=\"#f8fafc\" font-size=\"11\" text-anchor=\"middle\">Drain Substrate</text><text x=\"85\" y=\"232\" fill=\"#fef3c7\" font-size=\"10\" text-anchor=\"middle\">BV_dss &amp; R_ds(on)</text></g><g transform=\"translate(235, 30)\"><rect width=\"170\" height=\"240\" rx=\"6\" fill=\"#1e293b\" stroke=\"#10b981\" stroke-width=\"2\"/><text x=\"85\" y=\"25\" fill=\"#6ee7b7\" font-size=\"13\" font-weight=\"bold\" text-anchor=\"middle\">DRAM (1T1C)</text><rect x=\"20\" y=\"45\" width=\"130\" height=\"25\" fill=\"#334155\"/><text x=\"85\" y=\"62\" fill=\"#f8fafc\" font-size=\"11\" text-anchor=\"middle\">BL / Access Transistor</text><rect x=\"65\" y=\"80\" width=\"40\" height=\"100\" fill=\"#065f46\"/><text x=\"85\" y=\"135\" fill=\"#a7f3d0\" font-size=\"10\" text-anchor=\"middle\">HARC Capacitor</text><rect x=\"20\" y=\"190\" width=\"130\" height=\"30\" fill=\"#0f172a\" stroke=\"#34d399\"/><text x=\"85\" y=\"210\" fill=\"#f8fafc\" font-size=\"11\" text-anchor=\"middle\">Cell Plate / Sub</text><text x=\"85\" y=\"232\" fill=\"#fef3c7\" font-size=\"10\" text-anchor=\"middle\">Refresh / I_leak</text></g><g transform=\"translate(440, 30)\"><rect width=\"170\" height=\"240\" rx=\"6\" fill=\"#1e293b\" stroke=\"#a855f7\" stroke-width=\"2\"/><text x=\"85\" y=\"25\" fill=\"#d8b4fe\" font-size=\"13\" font-weight=\"bold\" text-anchor=\"middle\">3D NAND / HBM TSV</text><rect x=\"35\" y=\"45\" width=\"100\" height=\"145\" fill=\"#581c87\"/><text x=\"85\" y=\"120\" fill=\"#e9d5ff\" font-size=\"11\" text-anchor=\"middle\">Vertical Channel</text><text x=\"85\" y=\"140\" fill=\"#e9d5ff\" font-size=\"10\" text-anchor=\"middle\">(Charge Trap Flash)</text><rect x=\"20\" y=\"200\" width=\"130\" height=\"20\" fill=\"#3b82f6\"/><text x=\"85\" y=\"215\" fill=\"#ffffff\" font-size=\"10\" text-anchor=\"middle\">TSV / Hybrid Bond</text><text x=\"85\" y=\"238\" fill=\"#fef3c7\" font-size=\"10\" text-anchor=\"middle\">V_th Shift &amp; D_it</text></g></svg>"
+      },
+      "comparison": {
+        "title": "파워 반도체(SiC) vs 메모리(DRAM·3D NAND·HBM) 아키텍처 및 테스트 비교",
+        "left_header": "SiC 수직 파워 반도체",
+        "right_header": "메모리 소자 (DRAM / 3D NAND / HBM)",
+        "rows": [
+          {
+            "category": "소자 목적 및 주요 전압",
+            "left_detail": "대전류·고전압 스위칭 (650V ~ 3.3kV+)",
+            "right_detail": "초고밀도 데이터 저장 및 고속 병렬 전송 (1.2V ~ 2.5V)",
+            "test_impact": "파워는 고전압 소스미터(SMU)로 BV_dss 및 I_dss 측정, 메모리는 대규모 병렬 ATE로 기능/DC 동시 테스트 수행"
+          },
+          {
+            "category": "핵심 공정 이슈",
+            "left_detail": "SiC 에피 성장, 고온 이온 주입, 게이트 산화물 신뢰성(SiC/SiO2 인터페이스)",
+            "right_detail": "HARC 식각(DRAM 캐패시터), CTF 게이트 스택 증착(NAND), TSV 쓰루홀 및 본딩(HBM)",
+            "test_impact": "파워는 D_it로 인한 V_th 드리프트, 메모리는 누설 전류(I_leak) 및 리프레시 실패 패턴 유발"
+          },
+          {
+            "category": "DC 파라미터 핵심 관리 대상",
+            "left_detail": "V_th, R_ds(on), BV_dss, I_gss",
+            "right_detail": "셀 누설 전류(I_leak), V_th 분포, 비트라인/워드라인 저항",
+            "test_impact": "파워 R_ds(on) 불량은 온스테이트 전력 손실 직결, 메모리 누설은 데이터 보유 시간(Retention) 저하"
+          },
+          {
+            "category": "패키징 및 후공정 연계",
+            "left_detail": "디스크리트/모듈 패키지, 열 방출(Thermal Pad) 중시",
+            "right_detail": "다이 적층(Through-Silicon Via, Hybrid Bonding), 3D 웨이퍼 본딩",
+            "test_impact": "HBM 등은 CP 단계 후 Known Good Die(KGD) 선별이 수율의 핵심이며, TSV 기생 성분 관리 필수"
+          }
+        ]
+      },
+      "diagnostic_cases": [
+        {
+          "symptom": "SiC MOSFET Wafer Probe에서 R_ds(on)이 사양 상한을 초과하여 전수 Fail 발생",
+          "suspected_fab_cause": "오백금속(Ohms Contact) 형성용 소결(Sintering) 온도 미달 또는 P-Well 이온 주입 도즈량 공정 일탈로 인한 접촉 저항 상승",
+          "test_engineer_action": "게이트 전압(V_gs) 인가 조건을 15V에서 18V로 변경하여 R_ds(on) 의존성 확인 및 롬/소스 컨택 저항(R_c) 성분 분리 테스트 실시"
+        },
+        {
+          "symptom": "DRAM 1T1C 셀 어레이 테스트 중 특정 뱅크에서 데이터 유지 시간(Retention Time) 단축 및 I_leak 급증",
+          "suspected_fab_cause": "HARC 캐패시터 유전체 막 두께 불균일 또는 하부 스토리지 노드 폴리실리콘의 미세 결함으로 인한 핀홀(Pinhole) 발생",
+          "test_engineer_action": "ATE 대기 시간(Wait Time)을 가변하는 V_th 및 Leakage 스트레스 패턴을 적용하여 불량 바이트맵 분석 후 Fab에 로컬 결함 피드백"
+        },
+        {
+          "symptom": "HBM TSV 적층 웨이퍼 CP 테스트에서 I_gss 및 바디 다이오드 누설 전류 스파이크 관측",
+          "suspected_fab_cause": "TSV 식각 공정 중 발생한 Sidewall 데미지 또는 하이브리드 본딩 인터페이스의 미세 보이드(Void)에 의한 전기적 쇼트",
+          "test_engineer_action": "가드밴드(Guardband)를 적용한 누설 전류 상한 설정 및 테스터의 멀티 사이트 소스미터 채널별 캘리브레이션 재확인"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "다음 중 SiC 파워 반도체와 초미세 메모리 소자(DRAM·3D NAND)의 테스트 및 소자 특성에 대한 설명으로 가장 올바른 것은?",
+          "options": [
+            "SiC 파워 반도체는 주로 밀리볼트 단위의 저전압 로직 신호 처리를 검증하는 ATE 테스트가 주를 이룬다.",
+            "DRAM의 1T1C 구조에서 수십 대 일의 고 aspect ratio(HARC) 캐패시터는 누설 전류 및 데이터 리프레시 특성과 밀접하다.",
+            "3D NAND Flash 메모리는 드레인-소스 간 고전압(1.2kV 이상) 차단 능력(BV_dss)이 핵심 DC 테스트 파라미터이다.",
+            "HBM의 TSV 공정은 파워 소자의 R_ds(on) 저감을 위해 도입된 후공정 기술이다."
+          ],
+          "answer_index": 1,
+          "explanation": "DRAM 1T1C 구조의 캐패시터는 HARC(High Aspect Ratio Contact)로 제작되며, 전하를 저장하므로 셀 누설 전류와 리프레시 시간에 직접적인 영향을 줍니다. 1번은 로직/파워 혼동, 3번은 NAND와 SiC 파워 소자 혼동, 4번은 HBM TSV와 파워 소자의 무관한 연결입니다."
+        },
+        {
+          "question": "SiC MOSFET Wafer Probe에서 I_dss(오프스테이트 누설 전류)가 규격치를 초과해 오동작할 때, 가장 의심해야 할 팹/소자 원인과 테스트 대응은?",
+          "options": [
+            "게이트 산화물 두께가 너무 두꺼워져 V_th가 상승한 것이며, V_gs 전압을 낮추어 테스트한다.",
+            "에피택시 드리프트층의 결함 또는 베벨 에지 테미네이션(BET) 불량으로 인한 고전압 누설이며, V_ds 스트레스 조건에서 I_dss 바디 다이오드 특성을 크로스체크한다.",
+            "DRAM 캐패시터의 용량이 부족한 것이므로 리프레시 테스트 타임을 연장한다.",
+            "HBM의 마이크로 범프 패치 불량이므로 섭씨 150도 고온 챔버에서만 재측정한다."
+          ],
+          "answer_index": 1,
+          "explanation": "SiC 파워 소자의 높은 BV_dss 및 오프스테이트에서의 I_dss 누설은 드리프트층의 결정 결함이나 에지 테미네이션 영역의 전계 집중으로 발생하므로 ATE에서 고전압 스윕을 통한 누설 검출이 필수적입니다."
         }
       ]
     }
