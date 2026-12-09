@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-08T16:04:17+09:00",
+  "updated_at": "2026-12-09T14:33:58+09:00",
   "lessons": [
     {
       "lesson_number": 2,
@@ -586,6 +586,126 @@
           ],
           "answer_index": 1,
           "explanation": "SiC 파워 소자의 높은 BV_dss 및 오프스테이트에서의 I_dss 누설은 드리프트층의 결정 결함이나 에지 테미네이션 영역의 전계 집중으로 발생하므로 ATE에서 고전압 스윕을 통한 누설 검출이 필수적입니다."
+        }
+      ]
+    },
+    {
+      "lesson_number": 7,
+      "stage": "3단계 · 메모리 & ATE 확장",
+      "title": "메모리 Wafer Test(EDS/CP) & Power ATE vs Memory ATE 아키텍처",
+      "summary": "메모리 웨이퍼 테스트(EDS)와 전력 반도체 DC 테스트의 아키텍처 차이를 분석하고, March 알고리즘, 데이터 유지 특성(Retention), 그리고 eFuse를 활용한 리페어(Redundancy Repair) 메커니즘을 마스터합니다.",
+      "published_date": "2026-12-09",
+      "tags": [
+        "EDS",
+        "ALPG",
+        "March Algorithm",
+        "Retention",
+        "Redundancy Repair",
+        "Multi-site"
+      ],
+      "key_metrics": [
+        {
+          "label": "Memory Test Speed",
+          "value": "Up to 500+ MHz",
+          "note": "ALPG 기반 고속 실시간 패턴 및 타이밍 제어 필수"
+        },
+        {
+          "label": "Redundancy Repair",
+          "value": "Laser / eFuse",
+          "note": "결함 셀을 여분 행/열(Redundancy)로 대체하여 수율 극대화"
+        },
+        {
+          "label": "Multi-site Parallel",
+          "value": "512 ~ 1024+ Sites",
+          "note": "대면적 웨이퍼 동시 병렬 테스트로 소요 시간(TAT) 단축"
+        }
+      ],
+      "diagram": {
+        "title": "Power DC ATE vs Memory ATE 아키텍처 비교",
+        "caption": "Power ATE는 고전압/대전류 SMU와 PMU에 집중하는 반면, Memory ATE는 대규모 핀 일렉트로닉스와 ALPG(Algorithmic Pattern Generator) 중심의 고속 동기화 구조를 가집니다.",
+        "svg_markup": "<svg viewBox=\"0 0 640 320\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"640\" height=\"320\" fill=\"#f8fafc\" rx=\"8\"/><text x=\"320\" y=\"30\" font-size=\"16\" font-weight=\"bold\" text-anchor=\"middle\" fill=\"#0f172a\">Power DC ATE vs Memory ATE Architecture Comparison</text><rect x=\"40\" y=\"60\" width=\"260\" height=\"220\" fill=\"#eff6ff\" stroke=\"#2563eb\" stroke-width=\"2\" rx=\"6\"/><text x=\"170\" y=\"85\" font-size=\"14\" font-weight=\"bold\" text-anchor=\"middle\" fill=\"#1e40af\">Power ATE (DC/Parametric)</text><rect x=\"60\" y=\"110\" width=\"220\" height=\"40\" fill=\"#dbeafe\" rx=\"4\"/><text x=\"170\" y=\"135\" font-size=\"12\" text-anchor=\"middle\" fill=\"#1e3a8a\">High-Voltage / Current SMU</text><rect x=\"60\" y=\"165\" width=\"220\" height=\"40\" fill=\"#dbeafe\" rx=\"4\"/><text x=\"170\" y=\"190\" font-size=\"12\" text-anchor=\"middle\" fill=\"#1e3a8a\">PMU (Parametric Measurement Unit)</text><rect x=\"60\" y=\"220\" width=\"220\" height=\"40\" fill=\"#dbeafe\" rx=\"4\"/><text x=\"170\" y=\"245\" font-size=\"12\" text-anchor=\"middle\" fill=\"#1e3a8a\">Sequential DC (V_th, R_ds(on), BV_dss)</text><rect x=\"340\" y=\"60\" width=\"260\" height=\"220\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"2\" rx=\"6\"/><text x=\"470\" y=\"85\" font-size=\"14\" font-weight=\"bold\" text-anchor=\"middle\" fill=\"#b45309\">Memory ATE (EDS / CP)</text><rect x=\"360\" y=\"110\" width=\"220\" height=\"40\" fill=\"#fef9c3\" rx=\"4\"/><text x=\"470\" y=\"135\" font-size=\"12\" text-anchor=\"middle\" fill=\"#b45309\">ALPG (Algorithmic Pattern Gen)</text><rect x=\"360\" y=\"165\" width=\"220\" height=\"40\" fill=\"#fef9c3\" rx=\"4\"/><text x=\"470\" y=\"190\" font-size=\"12\" text-anchor=\"middle\" fill=\"#b45309\">Pin Electronics &amp; High-Speed Timing</text><rect x=\"360\" y=\"220\" width=\"220\" height=\"40\" fill=\"#fef9c3\" rx=\"4\"/><text x=\"470\" y=\"245\" font-size=\"12\" text-anchor=\"middle\" fill=\"#b45309\">March Algorithm &amp; Multi-site Parallel</text></svg>"
+      },
+      "comparison": {
+        "title": "Power DC ATE 와 Memory ATE(EDS) 특성 비교",
+        "left_header": "Power DC ATE (onsemi 표준)",
+        "right_header": "Memory ATE (EDS/CP)",
+        "rows": [
+          {
+            "category": "핵심 측정 파라미터",
+            "left_detail": "V_th, R_ds(on), BV_dss, I_dss, I_gss, V_sd",
+            "right_detail": "Functional Fail Map, March Test Fail Bit, Retention Time",
+            "test_impact": "Power는 아날로그 정밀도(uV/pA)가 생명이며, Memory는 고속 디지털 타이밍과 패턴 정확도가 핵심입니다."
+          },
+          {
+            "category": "하드웨어 아키텍처",
+            "left_detail": "고전압/고전류 SMU, 릴레이 매트릭스",
+            "right_detail": "ALPG(알고리즘 패턴 생성기), 고속 핀 일렉트로닉스(PE)",
+            "test_impact": "메모리는 수천 개의 핀을 동시에 고속 구동해야 하므로 채널 밀도가 매우 높습니다."
+          },
+          {
+            "category": "수율 개선 메커니즘",
+            "left_detail": "Binning 제어, 가드밴드 최적화",
+            "right_detail": "Redundancy Repair (eFuse/Laser Blow)",
+            "test_impact": "메모리는 결함 셀을 예비 셀로 대체하는 리페어 공정이 필수적이며, 테스트 데이터가 리페어 주소로 변환됩니다."
+          },
+          {
+            "category": "병렬 테스트 (Multi-site)",
+            "left_detail": "수십 개 사이트 (Device 병렬 제한)",
+            "right_detail": "수백 ~ 1024+ 사이트 초고병렬",
+            "test_impact": "메모리 웨이퍼는 다이 크기가 작고 대량 생산이므로 멀티사이트 확장성이 테스트 코스트를 좌우합니다."
+          }
+        ]
+      },
+      "diagnostic_cases": [
+        {
+          "symptom": "EDS 단계에서 특정 March 패턴(예: March C-) 실행 시 특정 컬럼 전체가 Fail로 검출됨",
+          "suspected_fab_cause": "비트라인(Bitline) 쇼트 또는 컬럼 디코더 회로 내 오픈 불량",
+          "test_engineer_action": "Fail Map을 추출하여 점/선/면 형태의 불량 패턴 분석 후, Redundancy Address로 치환 가능한지 확인 및 eFuse 퓨즈 블로잉 조건 검증"
+        },
+        {
+          "symptom": "고온(Hot Temp) Retention 테스트에서 데이터 유지 시간(Data Retention Time) 미달로 Fail 발생",
+          "suspected_fab_cause": "셀 커패시터 누설 전류(Junction Leakage) 증가 또는 게이트 산화막 품질 저하",
+          "test_engineer_action": "대기 시간(Wait Time)을 조절하여 누설 전류 스파이크에 따른 비트 플립(Bit Flip) 여부 재확인 및 파라메트릭 소자 특성 크로스체크"
+        },
+        {
+          "symptom": "Multi-site 테스트 중 특정 사이트(Site #12)에서만 간헐적 타이밍 Fail 및 High Contact Resistance 발생",
+          "suspected_fab_cause": "해당 프로브 카드 바늘(Probe Needle)의 마모 또는 얼룩(Contamination)",
+          "test_engineer_action": "오토 클리닝(Auto-cleaning) 수행 및 소스미터 컨택 저항(Contact Resistance) 모니터링 후 프로브 카드 오버드라이브 재조정"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "메모리 웨이퍼 테스트(EDS)에서 셀 배열의 기능(Functional) 결함을 검사하기 위해 순차적으로 Read/Write를 수행하는 대표적인 알고리즘은 무엇인가요?",
+          "options": [
+            "Gummel-Poon Model",
+            "March Algorithm",
+            "Schmoo Plot Algorithm",
+            "Monte Carlo Analysis"
+          ],
+          "answer_index": 1,
+          "explanation": "March Algorithm은 메모리 셀의 고착 불량(Stuck-at), 커플링 불량 등을 고속으로 검사하기 위해 널리 사용되는 대표적인 알고리즘입니다."
+        },
+        {
+          "question": "메모리 EDS 테스트 후 결함 셀이 발견되었을 때, 이를 구제하기 위해 예비 행(Row)이나 열(Column)로 대체하는 공정 및 테스트 연계 기술은 무엇인가요?",
+          "options": [
+            "Redundancy Repair (eFuse / Laser)",
+            "Guardband Shift",
+            "Package Level Burn-In (PLBI)",
+            "Kelvin Sensing Calibration"
+          ],
+          "answer_index": 0,
+          "explanation": "Redundancy Repair는 테스트 중에 수집된 결함 주소를 기반으로 eFuse나 Laser를 통해 예비 회로로 스위칭하여 수율을 향상시키는 핵심 기술입니다."
+        },
+        {
+          "question": "Power DC ATE와 비교했을 때, Memory ATE 아키텍처의 가장 두드러진 특징으로 올바른 것은?",
+          "options": [
+            "고전압(>1000V) SMU가 주를 이룬다.",
+            "ALPG(Algorithmic Pattern Generator)와 고속 핀 일렉트로닉스를 통한 초고속 병렬 테스트",
+            "단일 사이트 정밀 아날로그 측정 성능 극대화",
+            "릴레이 스위칭 속도 향상이 테스트 시간 단축의 유일한 해법"
+          ],
+          "answer_index": 1,
+          "explanation": "Memory ATE는 대규모 핀을 동시에 고속으로 구동하기 위해 ALPG와 고속 핀 일렉트로닉스(PE) 구조를 채택하고 있습니다."
         }
       ]
     }
