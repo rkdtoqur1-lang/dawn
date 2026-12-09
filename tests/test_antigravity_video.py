@@ -14,6 +14,7 @@ from semi_study.antigravity_curriculum import (
     get_next_antigravity_topic,
 )
 from semi_study.antigravity_generator import (
+    TEXT_FALLBACK_MODELS,
     AntigravityGenerationError,
     _build_tts_payload,
     _create_genai_client,
@@ -168,3 +169,47 @@ def test_genai_client_disables_sdk_retries_and_tts_wav_helper(
     _save_wav_bytes(riff_wav, existing_bytes)
     assert riff_wav.read_bytes() == existing_bytes
     assert _strip_json_code_fence("```json\n{\"summary\": \"ok\"}\n```") == '{"summary": "ok"}'
+
+
+def test_generate_lesson_draft_recovers_on_second_round_after_503() -> None:
+    """1라운드에서 전 모델 503 일시 장애 발생 시 400 모델만 제외하고 2라운드에서 복구하는지 검증한다."""
+    topic = get_antigravity_topic(4)
+    sample_json = generate_sample_antigravity_draft(topic).model_dump_json()
+
+    class _RoundRecoveryInteractions:
+        def __init__(self) -> None:
+            self.calls: list[str] = []
+
+        def create(
+            self,
+            *,
+            model: str,
+            input: str,
+            system_instruction: str,
+            response_format: dict[str, object],
+        ) -> _FakeResponse:
+            del input, system_instruction, response_format
+            self.calls.append(model)
+            # 1라운드 첫 모델은 invalid_request(비재시도), 1라운드 나머지 10개는 모두 503으로 실패
+            if len(self.calls) == 1:
+                raise RuntimeError("Error code: 400 - invalid_request too many states for serving")
+            if len(self.calls) <= 1 + len(TEXT_FALLBACK_MODELS):
+                raise RuntimeError("Error code: 503 - service_unavailable high demand")
+            return _FakeResponse(output_text=sample_json)
+
+    class _RoundRecoveryClient:
+        def __init__(self) -> None:
+            self.interactions = _RoundRecoveryInteractions()
+
+    recovery_client = _RoundRecoveryClient()
+    draft = generate_lesson_draft_with_gemini(
+        topic,
+        model="bad-schema-model",
+        client=recovery_client,
+        max_rounds=2,
+        retry_cooldown_sec=0.0,
+    )
+    assert len(draft.scenes) == 8
+    # 2라운드에는 400 오류를 냈던 bad-schema-model은 재호출되지 않아야 함
+    assert recovery_client.interactions.calls.count("bad-schema-model") == 1
+    assert len(recovery_client.interactions.calls) == 2 + len(TEXT_FALLBACK_MODELS)

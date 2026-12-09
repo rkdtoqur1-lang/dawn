@@ -33,16 +33,18 @@ from semi_study.antigravity_models import (
 
 LOGGER = logging.getLogger(__name__)
 KST = timezone(timedelta(hours=9))
-DEFAULT_TEXT_MODEL = "gemini-3.6-flash"
+DEFAULT_TEXT_MODEL = "gemini-3-flash-preview"
 TEXT_FALLBACK_MODELS: tuple[str, ...] = (
+    "gemini-3-flash-preview",
+    "gemini-3.1-flash-lite",
     "gemini-3.6-flash",
+    "gemini-flash-lite-latest",
     "gemini-4-hydrogen",
     "gemini-3.8-flash",
-    "gemini-3.1-flash-lite",
     "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite-preview",
     "gemini-3.7-flash",
     "gemini-3.5-flash",
-    "gemma-4-31b-it",
 )
 TTS_MODELS: tuple[str, ...] = (
     "gemini-3.8-flash-tts",
@@ -416,7 +418,7 @@ def generate_sample_antigravity_draft(topic: AntigravityTopic) -> AntigravityLes
 
 
 def _create_genai_client() -> genai.Client:
-    """실패 시 SDK 내부 재시도를 끄고(1회 시도) 긴 장문 JSON 생성에 충분한 90초 타임아웃을 설정한다."""
+    """실패 시 SDK 내부 재시도를 끄고(1회 시도) 60초 타임아웃으로 빠르게 다음 모델에 폴백한다."""
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise AntigravityGenerationError(
@@ -426,10 +428,42 @@ def _create_genai_client() -> genai.Client:
         api_key=api_key,
         http_options=types.HttpOptions(
             api_version="v1beta",
-            timeout=90_000,
+            timeout=60_000,
             retry_options=types.HttpRetryOptions(attempts=1),
         ),
     )
+
+
+def _is_non_retryable_model_error(exc: Exception) -> bool:
+    """모델 미지원·스키마 제약 초과·무료 한도 0처럼 재시도해도 풀리지 않는 오류인지 판별한다."""
+    msg = str(exc).lower()
+    return (
+        "limit: 0" in msg
+        or "not_found" in msg
+        or "no longer available" in msg
+        or "too many states for serving" in msg
+        or "invalid_request" in msg
+    )
+
+
+def _is_transient_llm_error(exc: Exception) -> bool:
+    """일시적 503 과부하·타임아웃·429 RPM 등 쿨다운 후 재시도로 회복 가능한 오류인지 판별한다."""
+    if _is_non_retryable_model_error(exc):
+        return False
+    msg = str(exc).lower()
+    transient_markers = (
+        "503",
+        "service_unavailable",
+        "unavailable",
+        "high demand",
+        "timed out",
+        "timeout",
+        "429",
+        "too_many_requests",
+        "connection",
+        "transient",
+    )
+    return any(marker in msg for marker in transient_markers)
 
 
 def _strip_json_code_fence(raw_text: str) -> str:
@@ -450,6 +484,8 @@ def generate_lesson_draft_with_gemini(
     *,
     model: str | None = None,
     client: _GenAIClientProtocol | None = None,
+    max_rounds: int = 2,
+    retry_cooldown_sec: float = 20.0,
 ) -> AntigravityLessonDraft:
     """Gemini Interactions API를 사용해 심화 8씬 Antigravity 영상 대본 초안을 생성한다."""
     active_client: _GenAIClientProtocol = (
@@ -480,29 +516,58 @@ def generate_lesson_draft_with_gemini(
     }
 
     last_error: Exception | None = None
-    for idx, model_name in enumerate(candidates):
-        try:
-            response = active_client.interactions.create(
-                model=model_name,
-                input=prompt,
-                system_instruction=SYSTEM_INSTRUCTION,
-                response_format=response_format,
-            )
-            raw_text = _strip_json_code_fence(response.output_text or "")
-            if not raw_text:
-                raise AntigravityGenerationError(f"모델({model_name})이 빈 응답을 반환했습니다.")
-            return AntigravityLessonDraft.model_validate_json(raw_text)
-        except Exception as exc:
-            last_error = exc
-            LOGGER.warning(
-                "Antigravity 강좌 대본 생성 실패 (model=%s, %d/%d): %s",
-                model_name,
-                idx + 1,
-                len(candidates),
-                exc,
-            )
-            if idx + 1 < len(candidates):
-                time.sleep(1.5)
+    active_candidates = list(candidates)
+    total_rounds = max(1, max_rounds)
+
+    for round_idx in range(total_rounds):
+        next_candidates: list[str] = []
+        round_had_transient = False
+
+        for idx, model_name in enumerate(active_candidates):
+            try:
+                response = active_client.interactions.create(
+                    model=model_name,
+                    input=prompt,
+                    system_instruction=SYSTEM_INSTRUCTION,
+                    response_format=response_format,
+                )
+                raw_text = _strip_json_code_fence(response.output_text or "")
+                if not raw_text:
+                    raise AntigravityGenerationError(f"모델({model_name})이 빈 응답을 반환했습니다.")
+                return AntigravityLessonDraft.model_validate_json(raw_text)
+            except Exception as exc:
+                last_error = exc
+                LOGGER.warning(
+                    "Antigravity 강좌 대본 생성 실패 (round=%d/%d, model=%s, %d/%d): %s",
+                    round_idx + 1,
+                    total_rounds,
+                    model_name,
+                    idx + 1,
+                    len(active_candidates),
+                    exc,
+                )
+                if not _is_non_retryable_model_error(exc):
+                    next_candidates.append(model_name)
+                if _is_transient_llm_error(exc):
+                    round_had_transient = True
+                if idx + 1 < len(active_candidates):
+                    time.sleep(1.5 if retry_cooldown_sec > 0 else 0.0)
+
+        if (
+            round_idx + 1 >= total_rounds
+            or not round_had_transient
+            or not next_candidates
+        ):
+            break
+
+        LOGGER.info(
+            "전 모델 일시 장애(503/타임아웃)로 %.1f초 대기 후 %d차 재시도를 진행합니다.",
+            retry_cooldown_sec,
+            round_idx + 2,
+        )
+        if retry_cooldown_sec > 0:
+            time.sleep(retry_cooldown_sec)
+        active_candidates = next_candidates
 
     raise AntigravityGenerationError(f"모든 Gemini 모델 대본 생성 실패: {last_error}")
 

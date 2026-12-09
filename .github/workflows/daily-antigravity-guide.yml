@@ -2,11 +2,11 @@ name: Daily Antigravity Master Video & Email
 
 on:
   schedule:
-    # GitHub Actions 무료 크론의 평균 4~5시간 큐 지연을 보정해 저녁 7시 전후 수신되도록 분산 스케줄 구성
-    # 1차: 매일 한국시간(KST) 오후 01:37 = UTC 04:37
-    - cron: "37 4 * * *"
-    # 2차 백업: 매일 한국시간(KST) 오후 03:17 = UTC 06:17 (오늘 강좌가 이미 생성됐으면 자동 스킵)
-    - cron: "17 6 * * *"
+    # GitHub Actions 무료 크론의 장시간(최대 8~12시간) 큐 지연을 보정해 당일 저녁 내 수신되도록 분산 스케줄 구성
+    # 1차: 매일 한국시간(KST) 오전 11:43 = UTC 02:43
+    - cron: "43 2 * * *"
+    # 2차 백업: 매일 한국시간(KST) 오후 02:19 = UTC 05:19 (오늘 강좌가 이미 생성됐으면 자동 스킵)
+    - cron: "19 5 * * *"
   workflow_dispatch:
     inputs:
       lesson_number:
@@ -62,7 +62,7 @@ jobs:
         env:
           PYTHONPATH: src
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.6-flash' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3-flash-preview' }}
         run: |
           if [ -n "${{ inputs.lesson_number }}" ]; then
             uv run python scripts/generate_daily_antigravity_video.py --lesson-number "${{ inputs.lesson_number }}"
