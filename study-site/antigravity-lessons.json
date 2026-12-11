@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-11T06:01:29+09:00",
+  "updated_at": "2026-12-12T03:45:33+09:00",
   "lessons": [
     {
       "lesson_number": 1,
@@ -306,6 +306,83 @@
           "scene": "08",
           "title": "오늘 당장 해보는 10분 실전 미션",
           "start": 236.65
+        }
+      ]
+    },
+    {
+      "lesson_number": 5,
+      "stage": "2단계 · 사고와 계획 제어",
+      "title": "/goal & 자동 검증 루프 — 테스트 통과까지 자율 완주시키기",
+      "summary": "Antigravity의 /goal 명령어와 ruff, mypy, pytest를 결합하여 에이전트가 스스로 코드를 검증하고 완벽해질 때까지 수정하는 자율 검증 루프 구축법을 배웁니다.",
+      "published_date": "2026-12-12",
+      "duration_sec": 348.64,
+      "video_path": "assets/videos/lesson-05.mp4",
+      "vtt_path": "assets/videos/lesson-05.vtt",
+      "poster_path": "assets/videos/lesson-05-poster.jpg",
+      "guide_md_path": "",
+      "code_title": "검증 루프 자동화 설정 (agy_config.json)",
+      "code_snippet": "{\n  \"verification\": {\n    \"lint\": \"ruff check --fix .\",\n    \"type_check\": \"mypy --ignore-missing-imports .\",\n    \"test\": \"pytest tests/unit/\",\n    \"max_retries\": 5\n  }\n}",
+      "pro_tip": "/goal 지시문 끝에 '검증 도구의 리턴 코드가 0이 될 때까지 반복하라'는 조건을 명시하면 에이전트의 책임감이 극대화됩니다.",
+      "pitfall": "검증 도구의 옵션을 너무 엄격하게 잡으면 에이전트가 무한 루프에 빠질 수 있으므로 초기에는 --fix 옵션과 함께 사용하세요.",
+      "prompt_before": "이 파이썬 파일의 버그를 고쳐주고 코드 스타일도 정리해줘.",
+      "prompt_after": "/goal 1. ruff를 실행해 린트 오류를 자동 수정하고 2. mypy로 타입 체크를 완료하며 3. pytest -k 'user_logic'을 실행해 모든 테스트가 통과될 때까지 코드를 반복 수정해.",
+      "real_world_cases": [
+        {
+          "persona": "백엔드 시니어 개발자",
+          "scenario": "레거시 인증 모듈의 파이썬 버전을 업그레이드하며 발생하는 타입 불일치와 문법 오류를 일괄 수정하는 작업",
+          "example_prompt": "/goal .agy/config.json의 검증 스크립트를 기반으로 mypy --strict를 통과할 때까지 auth 디렉토리의 모든 파일을 수정하고 pytest를 실행해 결과를 보고해."
+        },
+        {
+          "persona": "데이터 엔지니어",
+          "scenario": "복잡한 데이터 전처리 파이프라인에 새로운 데이터 스키마를 적용하고 유효성 검사 로직을 자동 생성하는 작업",
+          "example_prompt": "/goal raw_data_processor.py에 새로운 스키마 검증 로직을 추가하고 ruff check로 코드 품질을 맞춘 뒤 pytest로 데이터 정합성 테스트를 마쳐줘."
+        }
+      ],
+      "checklist": [
+        "/goal 명령어로 명확한 최종 성공 상태(Success State) 정의하기",
+        "ruff, mypy, pytest를 연쇄적으로 실행하는 검증 체인 구성하기",
+        "에이전트가 생성한 수정안이 실제 테스트를 통과하는지 터미널 결과로 확인하기"
+      ],
+      "chapters": [
+        {
+          "scene": "01",
+          "title": "왜 수동 검증이 토큰과 시간의 적일까?",
+          "start": 0.4
+        },
+        {
+          "scene": "02",
+          "title": "/goal과 에이지와이 내부 동작 구조",
+          "start": 46.7
+        },
+        {
+          "scene": "03",
+          "title": "개발자의 레거시 리팩터링 완주",
+          "start": 89.49
+        },
+        {
+          "scene": "04",
+          "title": "비개발 직군의 데이터 자동화 검증",
+          "start": 135.57
+        },
+        {
+          "scene": "05",
+          "title": "자율 검증을 위한 설정 파일 구성",
+          "start": 184.14
+        },
+        {
+          "scene": "06",
+          "title": "모호한 지시 vs 구조화된 목표 제어",
+          "start": 225.65
+        },
+        {
+          "scene": "07",
+          "title": "실무 함정 피하기와 고급 테크닉",
+          "start": 264.89
+        },
+        {
+          "scene": "08",
+          "title": "오늘 당장 실행하는 10분 실전 미션",
+          "start": 306.05
         }
       ]
     }
