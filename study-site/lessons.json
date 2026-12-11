@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-10T18:26:25+09:00",
+  "updated_at": "2026-12-11T19:52:50+09:00",
   "lessons": [
     {
       "lesson_number": 2,
@@ -827,6 +827,125 @@
           ],
           "answer_index": 1,
           "explanation": "HTRB 미세 결함이나 JTE 이상 칩은 고정 규격 범위(Fixed Limit) 내에 존재하더라도 다른 Die들에 비해 누설 전류(I_dss)가 높거나 BV_dss가 변동하는 경향(Outlier)을 보입니다. Dynamic PAT 및 Spatial/Zone PAT를 적용하여 이러한 잠재적 Defect Die를 사전 스크리닝해야 AEC-Q101 신뢰성을 확보할 수 있습니다."
+        }
+      ]
+    },
+    {
+      "lesson_number": 9,
+      "stage": "4단계 · 심화 · 메모리 & 공정",
+      "title": "DRAM 미세화 핵심 이슈 — RowHammer, Refresh(tRFC) & Cell Leakage",
+      "summary": "DRAM 피치 미세화에 따른 셀 커패시터 전하 누설(Cell Leakage)과 인접 워드라인(WL) 간 고빈도 토글링에 의한 RowHammer 현상의 물리학적 원리를 파악합니다. EDS/ATE 테스트 환경에서 Variable Retention Time(VRT) 및 Target Row Refresh(TRR) 스크리닝 기법을 체계화합니다.",
+      "published_date": "2026-12-11",
+      "tags": [
+        "RowHammer",
+        "tRFC",
+        "Variable Retention Time",
+        "Cell Leakage",
+        "ECC"
+      ],
+      "key_metrics": [
+        {
+          "label": "tREFI / tRFC",
+          "value": "64ms / 350~550ns",
+          "note": "셀 전하 유지를 위한 표준 Refresh 주기 및 차단 시간 한계 지표"
+        },
+        {
+          "label": "Hammer Count (N_HC)",
+          "value": "10K ~ 50K Cycles",
+          "note": "Victim Cell의 전하 유실 및 비트 반전을 유발하는 Aggressor WL 최소 활성화 횟수"
+        },
+        {
+          "label": "VRT Fluctuation Ratio",
+          "value": "< 0.01% / Wafer",
+          "note": "실리콘 딥 트랩(Deep Trap) 전하 포획/방출로 Retention 시간이 동적으로 변동하는 비율"
+        }
+      ],
+      "diagram": {
+        "title": "RowHammer 간섭 및 Cell 전하 누설 메커니즘",
+        "caption": "Aggressor Wordline(WL_n)의 반복적 High-V_PP 토글링으로 발생한 기전력 및 전자 주입이 인접 Victim Cell(WL_n±1)의 저장 전하(Q_cell)를 방전시키는 과정",
+        "svg_markup": "<svg viewBox=\"0 0 640 320\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"640\" height=\"320\" fill=\"#0f172a\" rx=\"8\"/><rect x=\"20\" y=\"20\" width=\"600\" height=\"280\" fill=\"#1e293b\" stroke=\"#334155\" stroke-width=\"1.5\" rx=\"6\"/><rect x=\"40\" y=\"50\" width=\"170\" height=\"220\" fill=\"#eff6ff\" stroke=\"#2563eb\" stroke-width=\"2\" rx=\"6\"/><text x=\"125\" y=\"75\" fill=\"#1e3a8a\" font-size=\"13\" font-weight=\"bold\" text-anchor=\"middle\">Aggressor WL (WL_n)</text><path d=\"M 60 130 L 75 105 L 90 155 L 105 105 L 120 155 L 135 105 L 150 155 L 165 105 L 180 130\" fill=\"none\" stroke=\"#dc2626\" stroke-width=\"2.5\"/><text x=\"125\" y=\"180\" fill=\"#dc2626\" font-size=\"11\" font-weight=\"bold\" text-anchor=\"middle\">High-Freq Toggling</text><text x=\"125\" y=\"198\" fill=\"#475569\" font-size=\"10\" text-anchor=\"middle\">V_PP &lt;-&gt; V_SS (10K+ times)</text><rect x=\"60\" y=\"215\" width=\"130\" height=\"40\" fill=\"#dbeafe\" rx=\"4\"/><text x=\"125\" y=\"238\" fill=\"#1e40af\" font-size=\"11\" font-weight=\"bold\" text-anchor=\"middle\">Sub-threshold Kick</text><rect x=\"235\" y=\"50\" width=\"170\" height=\"220\" fill=\"#fef2f2\" stroke=\"#dc2626\" stroke-width=\"2\" rx=\"6\"/><text x=\"320\" y=\"75\" fill=\"#991b1b\" font-size=\"13\" font-weight=\"bold\" text-anchor=\"middle\">Inter-Cell Coupling &amp; Trap</text><circle cx=\"275\" cy=\"120\" r=\"8\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"1.5\"/><text x=\"275\" y=\"124\" fill=\"#b45309\" font-size=\"9\" text-anchor=\"middle\">e-</text><path d=\"M 285 120 Q 310 110 335 125\" fill=\"none\" stroke=\"#d97706\" stroke-width=\"1.5\" stroke-dasharray=\"3,3\"/><text x=\"320\" y=\"145\" fill=\"#b45309\" font-size=\"10\" text-anchor=\"middle\">Cross-talk / GIDL Leakage</text><rect x=\"255\" y=\"165\" width=\"130\" height=\"45\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"1\" rx=\"4\"/><text x=\"320\" y=\"183\" fill=\"#78350f\" font-size=\"10\" font-weight=\"bold\" text-anchor=\"middle\">Si-SiO2 Interface Trap</text><text x=\"320\" y=\"198\" fill=\"#78350f\" font-size=\"9\" text-anchor=\"middle\">(VRT Trap/Detrap Dynamic)</text><line x1=\"210\" y1=\"130\" x2=\"235\" y2=\"130\" stroke=\"#dc2626\" stroke-width=\"2\" marker-end=\"url(#arrow)\"/><rect x=\"430\" y=\"50\" width=\"170\" height=\"220\" fill=\"#ecfdf5\" stroke=\"#059669\" stroke-width=\"2\" rx=\"6\"/><text x=\"515\" y=\"75\" fill=\"#065f46\" font-size=\"13\" font-weight=\"bold\" text-anchor=\"middle\">Victim Cell (WL_n±1)</text><rect x=\"450\" y=\"100\" width=\"130\" height=\"60\" fill=\"#ffffff\" stroke=\"#059669\" stroke-width=\"1.5\" rx=\"4\"/><text x=\"515\" y=\"122\" fill=\"#047857\" font-size=\"11\" font-weight=\"bold\" text-anchor=\"middle\">Capacitor Charge (Q)</text><path d=\"M 470 145 L 560 145\" fill=\"none\" stroke=\"#cbd5e1\" stroke-width=\"4\"/><path d=\"M 470 145 L 515 145\" fill=\"none\" stroke=\"#dc2626\" stroke-width=\"4\"/><text x=\"515\" y=\"137\" fill=\"#dc2626\" font-size=\"9\" text-anchor=\"middle\">Q_drop &lt; V_sensing</text><rect x=\"450\" y=\"175\" width=\"130\" height=\"80\" fill=\"#f3e8ff\" stroke=\"#9333ea\" stroke-width=\"1.5\" rx=\"4\"/><text x=\"515\" y=\"195\" fill=\"#6b21a8\" font-size=\"11\" font-weight=\"bold\" text-anchor=\"middle\">Test Screener</text><text x=\"515\" y=\"215\" fill=\"#581c87\" font-size=\"10\" text-anchor=\"middle\">1. TRR / PRAC Trigger</text><text x=\"515\" y=\"230\" fill=\"#581c87\" font-size=\"10\" text-anchor=\"middle\">2. On-Die ECC Correction</text><line x1=\"405\" y1=\"130\" x2=\"430\" y2=\"130\" stroke=\"#dc2626\" stroke-width=\"2\"/></svg>"
+      },
+      "comparison": {
+        "title": "일반 Retention Refresh vs RowHammer 대응 TRR/PRAC 비교",
+        "left_header": "표준 Auto Refresh (tREFI/tRFC)",
+        "right_header": "RowHammer 대응 Refresh (TRR / PRAC)",
+        "rows": [
+          {
+            "category": "동작 메커니즘",
+            "left_detail": "tREFI(예: 7.8us) 마다 전체 Row를 순차적(Sequential)으로 타이머 구동",
+            "right_detail": "High-Frequency Aggressor Row를 내부 카운터로 감지하여 인접 Row만 국소 즉시 갱신",
+            "test_impact": "ATE 테스트 시 단순 Pause pattern만으로는 RowHammer 불량을 스크리닝할 수 없음"
+          },
+          {
+            "category": "주요 원인 공정 요인",
+            "left_detail": "PN 접합 leakage, Sub-threshold leakage, GIDL(Gate Induced Drain Leakage)",
+            "right_detail": "WL 간 Capacitive Coupling, Electro-migration 및 Trap 채움 현상에 의한 전자 이동",
+            "test_impact": "동적 커플링 변수를 검출하기 위해 V_PP / V_BB 노이즈 제어 조건 ATE 패턴 필수"
+          },
+          {
+            "category": "불량 비트 양상",
+            "left_detail": "고온(High Temp) 조건에서 무작위 분산(Random Single Bit Defect)",
+            "right_detail": "특정 Aggressor Row 부근의 상/하 인접 Victim Row에 물리적 집중 불량 발생",
+            "test_impact": "EDS Bitmap 분석 시 물리적 주소(Physical Topology) 맵핑 알고리즘 적용 필수"
+          },
+          {
+            "category": "테스트 오버헤드",
+            "left_detail": "Retention Pause 시간(100ms~1s) 동안 테스트 멈춤 비용 발생",
+            "right_detail": "수십만 회의 High-speed Toggle Pattern 인가로 인해 ATE Test Time 대폭 증가",
+            "test_impact": "PAT(Part Average Testing) 및 Hammer Count 최적화로 EDS 테스트 시간 단축 필요"
+          }
+        ]
+      },
+      "diagnostic_cases": [
+        {
+          "symptom": "고온(85℃) Retention Pause Test에서는 통과했으나, 실온 무작위 시퀀스 테스트에서 특정 Cell 비트 반전 발생 (VRT 현상)",
+          "suspected_fab_cause": "Si-SiO2 계면 또는 Bulk Silicon 내의 Deep Level Trap이 전하를 불규칙하게 포획(Trap)/방출(Detrap)하여 Retention Time이 수 초 단위로 급격히 변동함.",
+          "test_engineer_action": "단일 Temperature Pause 방식을 지양하고, Multi-pass Read/Write 패턴과 Long-time Loop Retention 테스트를 조합하여 VRT 스크리닝 알고리즘 적용."
+        },
+        {
+          "symptom": "Hammer Count(N_HC) = 20K 인가 시 특정 Die 영역에서 Victim Cell 전하 유실 비트가 급증함",
+          "suspected_fab_cause": "WL 샌치/트렌치 공정 치수 편차(CD Variation)로 인해 특정 Block의 Wordline 간 커플링 커패시턴스(C_bb)가 설계 기준치 대비 크게 증가함.",
+          "test_engineer_action": "ATE에서 TRR(Target Row Refresh) 샘플링 임계값 카운터를 낮춰 구동해 보고, 비트맵 엑스레이 분석으로 팹 CMP/Etch 공정 이탈 데이터와 매핑."
+        },
+        {
+          "symptom": "tRFC 사양을 350ns에서 280ns로 단축 시 Sense Amp 동작 불량(Sensing Fail) 발생",
+          "suspected_fab_cause": "Bitline Precharge Voltage(V_BLH/2) 복구 시간이 부족하거나, Bitline EQ 트랜지스터의 threshold voltage(V_th) 상승으로 Precharge 속도 지연.",
+          "test_engineer_action": "DC Parametric Test에서 V_BLH 및 EQ TR의 V_th/R_ds(on)을 정밀 측정하고, ATE의 Precharge Timing Margin(tRP/tRFC) Shmoo Plot을 작성하여 규격 조정."
+        }
+      ],
+      "quiz": [
+        {
+          "question": "DRAM EDS/Wafer Probe 테스트 시 RowHammer 불량을 정확히 검출하기 위해 ATE 패턴 구성에 포함해야 하는 필수 조건은 무엇인가?",
+          "options": [
+            "온도를 -40℃ 극저온으로 낮춘 상태에서 단순 10초간 Retention Pause 수행",
+            "특정 Aggressor Row의 V_PP/V_SS를 짧은 시간에 고빈도로 활성화하는 Hammering 패턴 인가",
+            "모든 Wordline의 전압을 DC 0V로 고정하고 Bitline Leakage Current 측정",
+            "On-Die ECC 기능만을 활성화하고 추가적인 Active 토글 없이 Read만 반복"
+          ],
+          "answer_index": 1,
+          "explanation": "RowHammer 현상은 Aggressor Row의 고빈도 활성화(High-frequency Toggling)에 의한 인접 Cell 간 간섭 및 트랩 전하 이동이 원인이므로, High-speed Toggle Hammering 패턴 인가가 필수적입니다."
+        },
+        {
+          "question": "DRAM 셀의 Variable Retention Time (VRT) 불량이 기존 Retention Leakage와 구별되는 가장 결정적인 특징은 무엇인가?",
+          "options": [
+            "온도가 상승함에 따라 Retention Time이 항상 선형적으로 감소함",
+            "동일한 Cell의 Retention 시간이 트랩 전하의 상태 변화에 따라 시간에 따라 동적으로 변동함",
+            "VRT 불량은 오직 Cell Capacitor의 Oxide가 완전히 파괴되었을 때만 발생함",
+            "Wordline 전압을 크게 높이면 VRT 현상이 완전히 사라짐"
+          ],
+          "answer_index": 1,
+          "explanation": "VRT는 격자 결함이나 트랩 레벨에 전하가 들어가는(Trap) 순간과 나오는(Detrap) 순간에 따라 동일 Cell의 Retention 시간이 수 ms에서 수 초까지 동적으로 변하는 특성을 가집니다."
+        },
+        {
+          "question": "미세화된 DRAM 패키지/웨이퍼 테스트에서 tRFC(Refresh Cycle Time)를 지나치게 줄였을 때 발생할 수 있는 소자 특성 문제는?",
+          "options": [
+            "Bitline Precharge 및 Sensing Margin이 확보되지 않아 Sense Amp 오류 발생",
+            "Gate Oxide의 Breakdown Voltage가 급격히 하강하여 I_gss 누설 폭발",
+            "Cell Capacitor의 dielectric constant(k) 값이 영구적으로 감소",
+            "Wordline의 Sheet Resistance(R_s)가 감소하여 신호 전달 속도 과도 증가"
+          ],
+          "answer_index": 0,
+          "explanation": "tRFC가 너무 짧으면 Refresh 후 Bitline이 원래 기준 전압(V_BLH/2)으로 완전히 Precharge되기 전에 다음 읽기/쓰기 명령이 시작되어 Sensing Margin 부족으로 인한 Fail이 발생합니다."
         }
       ]
     }
