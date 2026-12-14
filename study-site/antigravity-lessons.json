@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-14T05:04:32+09:00",
+  "updated_at": "2026-12-15T03:12:29+09:00",
   "lessons": [
     {
       "lesson_number": 1,
@@ -537,6 +537,83 @@
           "scene": "08",
           "title": "10분 완성: 나만의 자동화 훅 만들기",
           "start": 259.95
+        }
+      ]
+    },
+    {
+      "lesson_number": 8,
+      "stage": "3단계 · 자동화와 확장",
+      "title": "MCP 서버 연동 & REA — 외부 서비스·런타임 분석 연결",
+      "summary": "Antigravity AGY 환경에서 엠시피(MCP) 서버를 활용해 외부 서비스인 지메일, 깃허브, 데이터베이스를 에이전트와 직접 연결하고, 실무 생산성을 극대화하는 심화 기술을 다룹니다.",
+      "published_date": "2026-12-15",
+      "duration_sec": 313.63,
+      "video_path": "assets/videos/lesson-08.mp4",
+      "vtt_path": "assets/videos/lesson-08.vtt",
+      "poster_path": "assets/videos/lesson-08-poster.jpg",
+      "guide_md_path": "",
+      "code_title": "mcp_config.json 구성 예시",
+      "code_snippet": "{\n  \"mcpServers\": {\n    \"github\": {\n      \"command\": \"npx\",\n      \"args\": [\"-y\", \"@modelcontextprotocol/server-github\"]\n    },\n    \"postgres\": {\n      \"command\": \"docker\",\n      \"args\": [\"run\", \"-i\", \"mcp-postgres\"]\n    }\n  }\n}",
+      "pro_tip": "엠시피 서버 설정 시 'stdio' 연결 방식을 우선 사용하고, 원격 서비스는 'Streamable HTTP'로 분리하여 토큰 관리와 호출 속도를 최적화하세요.",
+      "pitfall": "엠시피 서버의 스키마 명세가 복잡할수록 토큰을 과도하게 소모합니다. 필요한 도구만 필터링하여 에이전트에 노출하는 것이 필수입니다.",
+      "prompt_before": "지메일에서 지난주 받은 메일 요약해줘.",
+      "prompt_after": "MCP gmail 서버 도구인 list_messages를 사용하여 2024년 5월 1일부터 5월 7일까지 수신된 메일 중 '프로젝트' 키워드가 포함된 메일 5건만 가져와서 요약해줘.",
+      "real_world_cases": [
+        {
+          "persona": "풀스택 엔지니어",
+          "scenario": "깃허브(GitHub) MCP 서버를 연결하여 현재 리포지토리의 이슈를 자동으로 트래킹하고, 에이지와이(AGY)가 직접 PR 리뷰와 코드 수정을 수행함",
+          "example_prompt": "github MCP 도구로 open_issues를 조회하고, '버그' 라벨이 붙은 항목을 내 로컬 소스 코드와 비교해 수정안을 작성해줘."
+        },
+        {
+          "persona": "데이터 분석가",
+          "scenario": "포스트그레스(PostgreSQL) MCP 서버를 로컬에 띄워, SQL 쿼리 없이 자연어로 DB 데이터를 직접 분석하고 시각화 리포트를 생성함",
+          "example_prompt": "postgres 도구로 지난달 매출 데이터를 query하고, 제품별 판매량 상위 3위를 산출해서 마크다운 표로 정리해줘."
+        }
+      ],
+      "checklist": [
+        "mcp_config.json 파일 내 서버 경로 및 인자 값 무결성 검증",
+        "에이전트 로그에서 MCP 도구 호출 시 발생하는 에러(HTTP 4xx/5xx) 디버깅",
+        "불필요한 리소스 액세스를 차단하기 위한 도구(Tools) 화이트리스트 적용"
+      ],
+      "chapters": [
+        {
+          "scene": "01",
+          "title": "왜 MCP인가? 현업의 연결 고리",
+          "start": 0.4
+        },
+        {
+          "scene": "02",
+          "title": "엠시피 구조와 동작 원리",
+          "start": 38.64
+        },
+        {
+          "scene": "03",
+          "title": "개발자·엔지니어 실전 사례",
+          "start": 78.66
+        },
+        {
+          "scene": "04",
+          "title": "자동화·리서치 활용법",
+          "start": 119.05
+        },
+        {
+          "scene": "05",
+          "title": "설정 파일 완전 해부",
+          "start": 155.77
+        },
+        {
+          "scene": "06",
+          "title": "프롬프트 Before vs After",
+          "start": 191.82
+        },
+        {
+          "scene": "07",
+          "title": "고수의 팁 & 흔한 함정",
+          "start": 234.9
+        },
+        {
+          "scene": "08",
+          "title": "오늘의 10분 실전 미션",
+          "start": 269.48
         }
       ]
     }
