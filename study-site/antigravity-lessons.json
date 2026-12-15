@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-15T07:57:27+09:00",
+  "updated_at": "2026-12-16T07:13:35+09:00",
   "lessons": [
     {
       "lesson_number": 1,
@@ -614,6 +614,83 @@
           "scene": "08",
           "title": "오늘의 10분 실전 미션",
           "start": 269.48
+        }
+      ]
+    },
+    {
+      "lesson_number": 9,
+      "stage": "3단계 · 자동화와 확장",
+      "title": "Antigravity Browser & UI 검증 — 웹 화면 직접 테스트하기",
+      "summary": "안티그래비티 브라우저 서브에이전트를 활용하여 로컬 개발 환경이나 웹 UI를 직접 테스트하고 검증하는 심화 가이드입니다.",
+      "published_date": "2026-12-16",
+      "duration_sec": 318.41,
+      "video_path": "assets/videos/lesson-09.mp4",
+      "vtt_path": "assets/videos/lesson-09.vtt",
+      "poster_path": "assets/videos/lesson-09-poster.jpg",
+      "guide_md_path": "",
+      "code_title": "UI 검증용 브라우저 자동화 설정 예시",
+      "code_snippet": "{\n  \"agent\": \"browser_subagent\",\n  \"action\": \"navigate\",\n  \"url\": \"http://localhost:3000\",\n  \"steps\": [\n    { \"type\": \"click\", \"selector\": \"#login-btn\" },\n    { \"type\": \"type\", \"selector\": \"input[name='email']\", \"value\": \"test@user.com\" },\n    { \"type\": \"screenshot\", \"path\": \"./debug/login_step.png\" }\n  ]\n}",
+      "pro_tip": "브라우저 서브에이전트가 복잡한 돔(DOM) 구조에서 헤매지 않도록 크롬 데브툴즈를 이용해 고유한 데이터 속성(data-testid)을 미리 부여해 두면 검증 속도가 세 배 이상 빨라집니다.",
+      "pitfall": "브라우저 샌드박스는 외부 인터넷 연결이 제한된 경우가 많으므로 로컬호스트 주소가 아닌 외부 공개 유알엘에 접근할 때는 에이전트의 권한 설정을 반드시 확인해야 합니다.",
+      "prompt_before": "내가 만든 웹 페이지가 잘 나오는지 확인해 줘. 로그인 페이지 들어가서 버튼 클릭해 봐.",
+      "prompt_after": "브라우저 서브에이전트를 실행해서 로컬호스트 삼천 번 포트에 접속해. 메인 화면의 로그인 버튼을 클릭한 뒤 유저 아이디와 패스워드를 입력하고, 대시보드 페이지로 전환되었는지 에이치원 태그의 텍스트로 검증해 줘. 실패하면 스크린샷을 찍어서 원인을 분석해 줘.",
+      "real_world_cases": [
+        {
+          "persona": "프론트엔드 개발자",
+          "scenario": "리팩토링 후 기존 기능의 파손 여부를 확인하기 위해 로컬 서버를 띄우고 주요 플로우를 자동 검증함.",
+          "example_prompt": "엔피엠 런 데브로 서버를 실행하고 브라우저로 접속해서 회원가입 폼에 더미 데이터를 넣고 전송해 봐. 가입 완료 메시지가 뜨는지 확인하고 결과를 알려줘."
+        },
+        {
+          "persona": "QA 엔지니어",
+          "scenario": "매일 아침 스테이징 서버의 주요 유아이 요소들이 정상적으로 렌더링되는지 스크린샷 기반으로 점검함.",
+          "example_prompt": "스테이징 서버 유알엘에 접속해서 상단 내비게이션 바의 다섯 개 메뉴가 모두 보이는지 확인하고, 각 메뉴를 클릭했을 때 페이지 타이틀이 바뀌는지 스크린샷을 찍어 정리해 줘."
+        }
+      ],
+      "checklist": [
+        "브라우저 서브에이전트가 로컬 개발 서버에 접근 가능한지 권한 확인하기",
+        "성공과 실패를 판단할 수 있는 텍스트나 유아이 요소를 프롬프트에 명시하기",
+        "오류 발생 시 스크린샷 파일명을 지정하여 증거 자료를 남기도록 지시하기"
+      ],
+      "chapters": [
+        {
+          "scene": "01",
+          "title": "왜 브라우저 서브에이전트인가?",
+          "start": 0.4
+        },
+        {
+          "scene": "02",
+          "title": "Browser Sandbox와 동작 구조",
+          "start": 40.56
+        },
+        {
+          "scene": "03",
+          "title": "엔지니어를 위한 E2E 테스트 자동화",
+          "start": 78.62
+        },
+        {
+          "scene": "04",
+          "title": "비개발 직군의 UI 리서치 자동화",
+          "start": 119.63
+        },
+        {
+          "scene": "05",
+          "title": "UI 검증을 위한 지시서 작성법",
+          "start": 161.9
+        },
+        {
+          "scene": "06",
+          "title": "Before vs After 프롬프트",
+          "start": 200.52
+        },
+        {
+          "scene": "07",
+          "title": "고수들의 실전 팁과 흔한 함정",
+          "start": 239.98
+        },
+        {
+          "scene": "08",
+          "title": "10분 실전 미션 및 예고",
+          "start": 277.72
         }
       ]
     }
