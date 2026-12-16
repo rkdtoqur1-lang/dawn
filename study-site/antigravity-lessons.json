@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-16T22:45:20+09:00",
+  "updated_at": "2026-12-17T01:11:24+09:00",
   "lessons": [
     {
       "lesson_number": 1,
@@ -691,6 +691,83 @@
           "scene": "08",
           "title": "10분 실전 미션 및 예고",
           "start": 277.72
+        }
+      ]
+    },
+    {
+      "lesson_number": 10,
+      "stage": "4단계 · CLI & SDK 엔지니어링",
+      "title": "agy CLI & 원샷 자동화 — 터미널과 Git 훅 연결",
+      "summary": "agy CLI를 활용한 워크플로우 자동화 및 Git 훅을 통한 코드 리뷰 효율화 심화 강좌.",
+      "published_date": "2026-12-17",
+      "duration_sec": 321.38,
+      "video_path": "assets/videos/lesson-10.mp4",
+      "vtt_path": "assets/videos/lesson-10.vtt",
+      "poster_path": "assets/videos/lesson-10-poster.jpg",
+      "guide_md_path": "",
+      "code_title": ".git/hooks/pre-commit",
+      "code_snippet": "#!/bin/sh\n# Pre-commit hook for AI review\nif [ \"$SKIP_AI\" != \"true\" ]; then\n  git diff --cached > diff.tmp\n  agy -p \"@diff.tmp --mode strict\" --output=lint.md\n  echo \"Review completed: lint.md\"\nfi",
+      "pro_tip": "CLI 모드에서 --json 플래그를 사용하면 파이프라인 연동 시 데이터 파싱이 획기적으로 쉬워집니다.",
+      "pitfall": "너무 긴 프롬프트를 CLI 인자로 전달하지 마세요. 대신 @file로 외부 파일 참조를 활용하는 것이 베스트입니다.",
+      "prompt_before": "이 코드 좀 봐줘.",
+      "prompt_after": "agy -p \"@file_diff.txt --role senior-dev --review-checklist ./review_rules.md\" > feedback.json",
+      "real_world_cases": [
+        {
+          "persona": "백엔드 개발자",
+          "scenario": "Pull Request 생성 직전 로컬 환경에서 자동 코드 리뷰 수행",
+          "example_prompt": "git diff origin/main | agy -p '리뷰하고 수정 제안 3가지만 제시해줘' > review.txt"
+        },
+        {
+          "persona": "데이터 분석가",
+          "scenario": "매일 아침 자동 생성된 보고서 요약 및 슬랙 발송",
+          "example_prompt": "cat report.csv | agy -p '이 데이터를 분석해서 핵심 수치와 트렌드 3줄 요약해줘' --format text"
+        }
+      ],
+      "checklist": [
+        "agy 환경 설정 파일 생성 확인",
+        "Git 훅에 agy 실행 명령 등록",
+        "JSON 출력 파이프라인 테스트"
+      ],
+      "chapters": [
+        {
+          "scene": "01",
+          "title": "왜 CLI와 자동화인가?",
+          "start": 0.4
+        },
+        {
+          "scene": "02",
+          "title": "에이지와이 핵심 동작 원리",
+          "start": 41.43
+        },
+        {
+          "scene": "03",
+          "title": "개발자의 코드 리뷰 자동화",
+          "start": 80.76
+        },
+        {
+          "scene": "04",
+          "title": "데이터 리서치 자동화",
+          "start": 117.93
+        },
+        {
+          "scene": "05",
+          "title": "실전 스크립트 완전 정복",
+          "start": 160.25
+        },
+        {
+          "scene": "06",
+          "title": "초보와 고수의 프롬프트",
+          "start": 198.46
+        },
+        {
+          "scene": "07",
+          "title": "고수들의 실전 팁 & 함정",
+          "start": 241.8
+        },
+        {
+          "scene": "08",
+          "title": "오늘의 10분 실전 미션",
+          "start": 280.09
         }
       ]
     }
