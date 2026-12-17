@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-16T00:22:18+09:00",
+  "updated_at": "2026-12-17T10:46:36+09:00",
   "lessons": [
     {
       "lesson_number": 2,
@@ -1185,6 +1185,114 @@
           ],
           "answer_index": 1,
           "explanation": "테스트 결과 데이터를 실시간으로 DB에 쓰거나 로깅하는 과정에서 발생하는 I/O 지연은 병렬 테스트 효율을 떨어뜨리는 주원인 중 하나입니다."
+        }
+      ]
+    },
+    {
+      "lesson_number": 12,
+      "stage": "4단계 · 심화 · 양산 테스트 최적화",
+      "title": "CP(Wafer) ↔ FT(Package) ↔ Bench 상관성(Correlation) 및 Guardband 설계",
+      "summary": "Wafer CP와 패키지 FT 간의 테스트 환경 차이를 분석하여 수율 손실(Overkill)과 불량 유출(Escape)을 최적화하는 Guardband 설계 전략을 다룹니다. GR&R 및 기생 성분 보정을 통해 양산 테스트의 신뢰성을 확보하는 핵심 기법을 학습합니다.",
+      "published_date": "2026-12-17",
+      "tags": [
+        "CP-FT Correlation",
+        "Guardband",
+        "GR&R",
+        "Overkill",
+        "Escape"
+      ],
+      "key_metrics": [
+        {
+          "label": "GR&R 목표",
+          "value": "< 10%",
+          "note": "측정 정밀도 확보를 위한 필수 허용 기준"
+        },
+        {
+          "label": "Guardband Offset",
+          "value": "3σ of Gage",
+          "note": "측정 변동성을 고려한 통계적 리밋 마진"
+        },
+        {
+          "label": "Correlation R²",
+          "value": "> 0.95",
+          "note": "CP-FT 간 데이터 선형성 유지 여부"
+        }
+      ],
+      "diagram": {
+        "title": "테스트 가드밴드 및 양산 분포 제어 모델",
+        "caption": "Datasheet Spec Limit(DSL) 내부에 엄격한 Guardband를 설정하여 불량 유출(Escape)을 원천 차단하고, 그 사이의 Overkill 영역을 최소화하는 구조.",
+        "svg_markup": "<svg viewBox=\"0 0 640 320\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"50\" y=\"50\" width=\"540\" height=\"200\" fill=\"#eff6ff\" stroke=\"#2563eb\"/><text x=\"80\" y=\"80\" font-size=\"14\" font-weight=\"bold\">Datasheet Spec Limit (DSL)</text><line x1=\"150\" y1=\"100\" x2=\"150\" y2=\"220\" stroke=\"#dc2626\" stroke-width=\"4\" stroke-dasharray=\"4\"/><text x=\"110\" y=\"240\" fill=\"#dc2626\" font-size=\"12\">Lower Guardband</text><line x1=\"490\" y1=\"100\" x2=\"490\" y2=\"220\" stroke=\"#dc2626\" stroke-width=\"4\" stroke-dasharray=\"4\"/><text x=\"450\" y=\"240\" fill=\"#dc2626\" font-size=\"12\">Upper Guardband</text><path d=\"M200 200 C 250 100, 350 100, 400 200\" fill=\"#dbeafe\" stroke=\"#2563eb\"/><text x=\"280\" y=\"150\" font-size=\"12\">Pass Population</text><rect x=\"50\" y=\"260\" width=\"20\" height=\"20\" fill=\"#fef2f2\"/><text x=\"80\" y=\"275\" font-size=\"12\">Overkill Area (Loss)</text><rect x=\"300\" y=\"260\" width=\"20\" height=\"20\" fill=\"#ecfdf5\"/><text x=\"330\" y=\"275\" font-size=\"12\">Safe Yield Zone</text></svg>"
+      },
+      "comparison": {
+        "title": "CP vs FT 환경 변수 비교 및 영향도",
+        "left_header": "Wafer CP (Probe)",
+        "right_header": "Package FT (Final Test)",
+        "rows": [
+          {
+            "category": "기생 저항(R_para)",
+            "left_detail": "Probe Needle 접촉 저항 높음",
+            "right_detail": "패키지 리드/범프 저항 포함",
+            "test_impact": "R_ds(on) 상관성 오차 유발, 보정 필요"
+          },
+          {
+            "category": "온도 제어",
+            "left_detail": "Wafer Chuck 정밀 온도 제어",
+            "right_detail": "핸들러 접촉 열 저항 존재",
+            "test_impact": "V_th, I_dss 등 온도 민감 파라미터 드리프트 발생"
+          },
+          {
+            "category": "테스트 시간",
+            "left_detail": "수백 ms 이내 (고속)",
+            "right_detail": "Thermal soak 고려 등 상대적 장시간",
+            "test_impact": "자가 발열(Self-heating)에 의한 리밋 천이"
+          },
+          {
+            "category": "노이즈 환경",
+            "left_detail": "프로브 카드 커플링 노이즈",
+            "right_detail": "소켓/보드 경로 노이즈",
+            "test_impact": "잡음 지수 차이로 인한 정밀 측정 신뢰도 편차"
+          }
+        ]
+      },
+      "diagnostic_cases": [
+        {
+          "symptom": "CP에서는 Pass이나 FT에서 Low Yield 발생",
+          "suspected_fab_cause": "패키징 공정 중 열 응력으로 인한 Die Crack 또는 본딩 불량",
+          "test_engineer_action": "CP-FT 상관성 데이터 재분석 및 FT 온도 조건에서의 가드밴드 엄격화"
+        },
+        {
+          "symptom": "R_ds(on) 측정값의 지속적인 로트 간 산포 증가",
+          "suspected_fab_cause": "프로브 카드 니들 마모 및 접촉 저항 비균일",
+          "test_engineer_action": "GR&R 테스트 수행 및 프로브 카드 세정/교체 주기(Maintenance Cycle) 단축"
+        },
+        {
+          "symptom": "고온(Hot) 테스트 시 V_th 미세 유출(Escape) 발견",
+          "suspected_fab_cause": "실제 운용 온도보다 낮은 온도에서 가드밴드 설정(하드웨어적 한계)",
+          "test_engineer_action": "소프트웨어 Guardband 추가 설정 및 테스트 온도 타임라인 최적화"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "FT 수율을 높이기 위해 CP에서 무리하게 가드밴드를 완화할 때 가장 우려되는 현상은?",
+          "options": [
+            "패키지 이후의 대량 불량 유출 (Escape)",
+            "테스트 시간 단축으로 인한 효율성 증대",
+            "Wafer 팹 수율의 자동 상승",
+            "장비 오버헤드 감소"
+          ],
+          "answer_index": 0,
+          "explanation": "가드밴드 완화는 CP에서 불량을 걸러내지 못하게 하여 결과적으로 완제품(FT) 단계에서 불량 유출(Escape)이 발생할 가능성을 높입니다."
+        },
+        {
+          "question": "GR&R이 30%를 초과하는 경우, 가장 먼저 확인해야 할 사항은?",
+          "options": [
+            "테스트 시스템의 전압/전류 정밀도 및 접촉 저항 확인",
+            "소자의 박막 두께 변경",
+            "테스트 리밋의 즉각적인 확대",
+            "패키지 설계 변경"
+          ],
+          "answer_index": 0,
+          "explanation": "GR&R이 높다는 것은 측정 시스템의 신뢰도가 낮다는 의미이므로, 하드웨어(프로브 카드, 소켓, 측정 장비)의 정밀도 점검이 우선입니다."
         }
       ]
     }
