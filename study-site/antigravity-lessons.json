@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T20:47:46+09:00",
+  "updated_at": "2026-12-18T17:51:35+09:00",
   "lessons": [
     {
       "lesson_number": 1,
@@ -768,6 +768,83 @@
           "scene": "08",
           "title": "오늘의 10분 실전 미션",
           "start": 280.09
+        }
+      ]
+    },
+    {
+      "lesson_number": 11,
+      "stage": "4단계 · CLI & SDK 엔지니어링",
+      "title": "Antigravity Python SDK — 코드 안에서 에이전트 오케스트레이션",
+      "summary": "구글 안티그래비티 파이썬 에스디케이로 에이전트 오케스트레이션을 구현하고 자동화 워크플로우를 최적화하는 심화 실전 강의입니다.",
+      "published_date": "2026-12-18",
+      "duration_sec": 317.95,
+      "video_path": "assets/videos/lesson-11.mp4",
+      "vtt_path": "assets/videos/lesson-11.vtt",
+      "poster_path": "assets/videos/lesson-11-poster.jpg",
+      "guide_md_path": "",
+      "code_title": "에이전트 오케스트레이션 기본 구조",
+      "code_snippet": "from antigravity import Agent, LocalAgentConfig\n\nconfig = LocalAgentConfig(model='gemini-1.5-pro')\nagent = Agent(name='CodeReviewer', config=config)\n\nasync def run():\n    result = await agent.run('check main.py')\n    print(result)\n\nif __name__ == '__main__':\n    import asyncio\n    asyncio.run(run())",
+      "pro_tip": "CapabilitiesConfig를 통해 에이전트마다 사용 가능한 툴을 엄격히 제한하면 토큰 소모를 40% 줄이고 추론 정확도를 높일 수 있습니다.",
+      "pitfall": "비동기 프로그래밍 시 루프를 제대로 닫지 않으면 메모리 누수가 발생하므로 항상 비동기 컨텍스트 매니저를 활용하세요.",
+      "prompt_before": "파이썬 에이전트 만들어서 코드 리뷰 해줘.",
+      "prompt_after": "LocalAgentConfig를 사용하여 깃허브 리포지토리를 스캔하고, CapabilitiesConfig에서 ruff와 mypy 툴만 활성화한 비동기 코드 리뷰 에이전트를 정의해줘.",
+      "real_world_cases": [
+        {
+          "persona": "백엔드 개발자",
+          "scenario": "풀 리퀘스트 시 자동으로 코드 스타일과 타입을 체크하는 에이전트 오케스트레이션.",
+          "example_prompt": "Agent 객체를 생성하여 src 디렉토리를 감시하고, 에러 발견 시 슬랙으로 보고하는 파이프라인 구성 예시 코드를 작성해줘."
+        },
+        {
+          "persona": "데이터 분석가",
+          "scenario": "데이터 정제 후 리포트를 자동 생성하는 파이프라인 에이전트 구축.",
+          "example_prompt": "데이터 분석용 CapabilitiesConfig를 설정하고, 원격 에이피아이 데이터 호출 시 발생하는 예외를 비동기로 핸들링하는 구조를 짜줘."
+        }
+      ],
+      "checklist": [
+        "google-antigravity 라이브러리 최신 버전 설치",
+        "Agent 객체 생성 시 LocalAgentConfig 구성 확인",
+        "비동기 메인 실행부에서 에이전트 상태가 정상인지 로그로 확인"
+      ],
+      "chapters": [
+        {
+          "scene": "01",
+          "title": "왜 직접 에이전트를 코드로 제어해야 하는가",
+          "start": 0.4
+        },
+        {
+          "scene": "02",
+          "title": "핵심 구조와 동작 원리",
+          "start": 40.47
+        },
+        {
+          "scene": "03",
+          "title": "개발자 실전 사례: 코드 리뷰 자동화",
+          "start": 80.74
+        },
+        {
+          "scene": "04",
+          "title": "자동화 리서치: 데이터 정제 및 분석",
+          "start": 118.44
+        },
+        {
+          "scene": "05",
+          "title": "실전 코드 설정 파일 완전 해부",
+          "start": 161.05
+        },
+        {
+          "scene": "06",
+          "title": "프롬프트 Before vs After",
+          "start": 203.12
+        },
+        {
+          "scene": "07",
+          "title": "고수들의 실전 팁 & 흔한 함정",
+          "start": 240.3
+        },
+        {
+          "scene": "08",
+          "title": "오늘 당장 해보는 10분 실전 미션",
+          "start": 277.03
         }
       ]
     }
