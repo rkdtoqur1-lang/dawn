@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-19T19:53:07+09:00",
+  "updated_at": "2026-12-20T17:48:11+09:00",
   "lessons": [
     {
       "lesson_number": 1,
@@ -922,6 +922,83 @@
           "scene": "08",
           "title": "오늘 당장 해보는 10분 실전 미션",
           "start": 232.24
+        }
+      ]
+    },
+    {
+      "lesson_number": 13,
+      "stage": "5단계 · 보안과 팀 배포",
+      "title": "보안 · 샌드박스 · Permission 정책 안전하게 설계하기",
+      "summary": "Antigravity의 핵심 보안 계층인 Terminal Sandbox와 Permission 정책을 통해 AI 에이전트가 안전하게 로컬 환경과 통신하도록 설계하는 심화 과정입니다.",
+      "published_date": "2026-12-20",
+      "duration_sec": 295.65,
+      "video_path": "assets/videos/lesson-13.mp4",
+      "vtt_path": "assets/videos/lesson-13.vtt",
+      "poster_path": "assets/videos/lesson-13-poster.jpg",
+      "guide_md_path": "",
+      "code_title": "AGY Security Policy Configuration Example",
+      "code_snippet": "{\n  \"terminal\": {\n    \"sandbox\": true,\n    \"allowlist\": [\"ls\", \"git status\", \"python\", \"pytest\"],\n    \"policy\": \"proceed-in-sandbox\"\n  },\n  \"browser\": {\n    \"allowlist\": [\"https://github.com\", \"https://pypi.org\"]\n  },\n  \"secrets\": {\n    \"path\": \".env\",\n    \"access\": \"read-only\"\n  }\n}",
+      "pro_tip": "민감한 작업은 반드시 proceed-in-sandbox로 설정하고, 상용 API 키는 .env 파일에 격리하여 에이전트가 직접 수정하지 못하게 'read-only' 권한만 부여하세요.",
+      "pitfall": "모든 명령어를 always-proceed로 설정하면 에이전트가 예기치 못한 rm -rf 명령이나 개인정보 유출 스크립트를 실행할 위험이 매우 커집니다.",
+      "prompt_before": "/plan 프로젝트 전체 파일을 분석해서 보안 취약점을 찾고 수정해줘. API 키가 노출되어 있으면 환경 변수로 옮겨줘.",
+      "prompt_after": "/plan 1. 현재 디렉토리 내의 .py 파일만 분석할 것 2. 하드코딩된 시크릿은 .env.example을 참고하여 .env로 분리할 것 3. 터미널 명령은 반드시 sandbox 내에서 실행하고 결과 보고를 할 것 4. 외부 네트워크 요청은 허용된 도메인으로 제한함.",
+      "real_world_cases": [
+        {
+          "persona": "데브옵스 엔지니어 (DevOps Engineer)",
+          "scenario": "클라우드 인프라 자원을 관리할 때 에이전트가 실수로 운영 환경 리소스를 삭제하지 못하도록 쿠버네티스(Kubectl) 명령어를 샌드박스 내부로 한정하고, 특정 읽기 전용 명령어만 허용 리스트에 추가하여 운영합니다.",
+          "example_prompt": "/plan 현재 클러스터의 파드 상태를 조회하되, 딜리트(delete) 명령은 절대 금지하고 오직 겟(get)과 디스크라이브(describe) 명령어만 샌드박스 모드에서 실행해줘."
+        },
+        {
+          "persona": "데이터 분석가 (Data Analyst)",
+          "scenario": "로컬의 민감한 고객 데이터를 처리할 때 에이전트가 외부 인터넷으로 데이터를 전송하는 것을 차단하기 위해 브라우저 허용 리스트(Allowlist)를 내부 위키 주소로만 한정하고 로컬 파일 쓰기 권한을 엄격히 제한하여 활용합니다.",
+          "example_prompt": "/plan 로컬 씨에스브이(CSV) 파일을 분석해서 시각화 코드를 작성해. 단, 분석 과정에서 외부 유알엘(URL) 접속은 차단하고 오직 내부 라이브러리 문서 페이지인 도큐먼트 닷 로컬에만 접속해."
+        }
+      ],
+      "checklist": [
+        "터미널 실행 권한을 proceed-in-sandbox로 변경했는가",
+        "허용 리스트(Allowlist)에 필수 명령어와 도메인만 등록했는가",
+        ".env 파일에 민감 정보를 분리하고 에이전트의 직접 접근을 차단했는가"
+      ],
+      "chapters": [
+        {
+          "scene": "01",
+          "title": "에이전트에게 '무한 권한'을 주지 마세요",
+          "start": 0.4
+        },
+        {
+          "scene": "02",
+          "title": "터미널 샌드박스와 3단계 권한 정책",
+          "start": 38.32
+        },
+        {
+          "scene": "03",
+          "title": "데브옵스 엔지니어의 인프라 보호",
+          "start": 75.85
+        },
+        {
+          "scene": "04",
+          "title": "데이터 분석과 외부 유출 차단",
+          "start": 115.12
+        },
+        {
+          "scene": "05",
+          "title": "agy.config.json 보안 설정 가이드",
+          "start": 148.77
+        },
+        {
+          "scene": "06",
+          "title": "모호한 지시 vs 구조적 보안 명령",
+          "start": 183.42
+        },
+        {
+          "scene": "07",
+          "title": "실무자가 자주 빠지는 함정과 해결책",
+          "start": 219.57
+        },
+        {
+          "scene": "08",
+          "title": "오늘 당장 해보는 10분 보안 체크",
+          "start": 260.12
         }
       ]
     }
