@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-20T19:56:34+09:00",
+  "updated_at": "2026-12-21T18:43:21+09:00",
   "lessons": [
     {
       "lesson_number": 1,
@@ -999,6 +999,83 @@
           "scene": "08",
           "title": "오늘 당장 해보는 10분 보안 체크",
           "start": 260.12
+        }
+      ]
+    },
+    {
+      "lesson_number": 14,
+      "stage": "5단계 · 보안과 팀 배포",
+      "title": "/learn & 커스텀 플러그인 — 실수 교정을 팀 자산으로 만들기",
+      "summary": "/learn 명령어로 획득한 에이전트의 노하우를 팀 전체가 공유 가능한 plugin.json 형태의 플러그인 자산으로 변환하고 배포하는 심화 과정을 다룹니다.",
+      "published_date": "2026-12-21",
+      "duration_sec": 287.69,
+      "video_path": "assets/videos/lesson-14.mp4",
+      "vtt_path": "assets/videos/lesson-14.vtt",
+      "poster_path": "assets/videos/lesson-14-poster.jpg",
+      "guide_md_path": "",
+      "code_title": "Antigravity plugin.json 표준 구조",
+      "code_snippet": "{\n  \"name\": \"team-standard-plugin\",\n  \"version\": \"1.0.0\",\n  \"rules\": [\n    { \"path\": \"rules/coding_style.md\" },\n    { \"path\": \"rules/security_check.md\" }\n  ],\n  \"capabilities\": [\n    { \"type\": \"mcp\", \"name\": \"internal-db-tool\" }\n  ]\n}",
+      "pro_tip": "플러그인을 배포할 때는 반드시 .google/agy 폴더의 규칙 파일을 먼저 검증한 뒤, 이를 plugin.json의 rules 섹션으로 옮겨 정형화하세요.",
+      "pitfall": "plugin.json 파일에 API 키나 보안 토큰을 직접 하드코딩하면 팀 배포 시 보안 사고로 이어집니다. 반드시 환경 변수를 사용하도록 설계하세요.",
+      "prompt_before": "프로젝트의 에러 핸들링 규칙을 기억해줘. 그리고 앞으로 작성하는 코드에 이 규칙을 적용해.",
+      "prompt_after": "/learn 명령어를 통해 현재 수정한 에러 핸들링 로직을 'TeamErrorStandard'라는 이름의 규칙으로 저장하고, 이후 모든 코드 생성 시 .google/agy/customizations 내의 해당 규칙을 최우선 참조해.",
+      "real_world_cases": [
+        {
+          "persona": "시니어 백엔드 엔지니어",
+          "scenario": "팀원들이 각자 다른 방식으로 예외 처리를 하여 코드 일관성이 깨지는 상황에서, 최적화된 핸들링 구조를 /learn으로 학습시키고 plugin.json으로 배포함",
+          "example_prompt": "/learn '우리 팀의 고유한 도메인 예외 처리 방식과 로깅 포맷을 분석하고, 앞으로 모든 API 작성 시 이 패턴을 유지하도록 rules/error_handling.md에 저장해줘.'"
+        },
+        {
+          "persona": "데브옵스 및 자동화 담당자",
+          "scenario": "복잡한 테라폼 인프라 배포 전 필수 체크리스트와 MCP 도구 호출 순서를 플러그인으로 묶어 주니어들이 실수 없이 인프라를 프로비저닝하게 함",
+          "example_prompt": "현재의 배포 파이프라인 호출 순서를 분석해서 plugin.json의 'capabilities'에 등록하고, 인프라 변경 시마다 자동으로 이 순서를 검증하도록 설정해."
+        }
+      ],
+      "checklist": [
+        "반복되는 수정 사항을 /learn 명령어로 영구적인 .google/agy/customizations 규칙 파일로 만들었는가?",
+        "학습된 개별 규칙들을 plugin.json의 rules와 capabilities 항목에 맞춰 구조화했는가?",
+        "팀 내 공유를 위해 깃 리포지토리에 플러그인 설정 파일을 포함하고 다른 팀원이 에이지와이 플러그인 리스트에서 확인 가능한지 체크했는가?"
+      ],
+      "chapters": [
+        {
+          "scene": "01",
+          "title": "왜 매번 똑같은 지시를 반복하시나요?",
+          "start": 0.4
+        },
+        {
+          "scene": "02",
+          "title": "/learn 명령어와 내부 저장 구조",
+          "start": 36.51
+        },
+        {
+          "scene": "03",
+          "title": "개발자: 공통 예외 처리의 표준화",
+          "start": 74.8
+        },
+        {
+          "scene": "04",
+          "title": "비개발 직군: 업무 워크플로우 자동화",
+          "start": 107.6
+        },
+        {
+          "scene": "05",
+          "title": "plugin.json으로 스킬 패키징하기",
+          "start": 145.88
+        },
+        {
+          "scene": "06",
+          "title": "Before vs After: 프롬프트의 진화",
+          "start": 182.82
+        },
+        {
+          "scene": "07",
+          "title": "실전 팁 & 피해야 할 함정",
+          "start": 217.22
+        },
+        {
+          "scene": "08",
+          "title": "오늘 당장 해보는 10분 미션",
+          "start": 251.75
         }
       ]
     }
