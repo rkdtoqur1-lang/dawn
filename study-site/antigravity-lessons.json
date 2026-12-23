@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-22T21:50:19+09:00",
+  "updated_at": "2026-12-23T18:10:21+09:00",
   "lessons": [
     {
       "lesson_number": 1,
@@ -1153,6 +1153,83 @@
           "scene": "08",
           "title": "10분 안에 내 파이프라인 만들기",
           "start": 290.66
+        }
+      ]
+    },
+    {
+      "lesson_number": 16,
+      "stage": "6단계 · 심화 실전 응용",
+      "title": "레거시 코드베이스 안전 리팩토링 워크플로우 (심화 1)",
+      "summary": "레거시 코드의 의존성 지도를 research 서브에이전트로 자동 분석하고, /plan 명령어로 리팩토링 전략을 수립하여 pytest로 회귀 테스트를 완수하는 고도화된 워크플로우를 학습합니다.",
+      "published_date": "2026-12-23",
+      "duration_sec": 326.73,
+      "video_path": "assets/videos/lesson-16.mp4",
+      "vtt_path": "assets/videos/lesson-16.vtt",
+      "poster_path": "assets/videos/lesson-16-poster.jpg",
+      "guide_md_path": "",
+      "code_title": "Advanced Refactoring Plan with Research Sub-agent",
+      "code_snippet": "1. [Research] @research explore dependency graph\n2. [Plan] /plan Create modular interfaces and mock tests\n3. [Execution] Refactor legacy functions with type hints\n4. [Verification] uv run pytest tests/refactor_check.py\n5. [Review] @diff Analyze logic changes and side effects",
+      "pro_tip": "리팩토링 전 research 서브에이전트에게 '이 함수를 수정할 때 영향을 받는 외부 모듈 목록을 마크다운 표로 작성해줘'라고 요청하면 의존성 누락을 완벽히 방지할 수 있습니다.",
+      "pitfall": "코드를 한꺼번에 너무 많이 수정하면 디프 리뷰 단계에서 오류를 찾기 어렵습니다. 반드시 /plan으로 쪼갠 단계별로 커밋하고 파이테스트를 돌리세요.",
+      "prompt_before": "이 레거시 파이썬 코드를 가독성 좋게 리팩토링해주고 에러가 없는지 확인해줘.",
+      "prompt_after": "우선 research 서브에이전트로 현재 코드의 의존성 지도를 파악해줘. 그 다음 /plan을 세워서 함수별로 리팩토링을 진행하되, 각 단계마다 pytest로 기존 기능을 검증하는 회귀 테스트 코드를 작성하고 실행 결과를 보고해줘.",
+      "real_world_cases": [
+        {
+          "persona": "5년차 백엔드 엔지니어 (핀테크)",
+          "scenario": "결제 모듈의 복잡한 중첩 이프 문을 리팩토링할 때, research 기능을 사용하여 외부 에이피아이 호출 지점을 먼저 파악한 뒤 플랜을 수립함.",
+          "example_prompt": "안티그래비티, /research로 payment_service.py의 의존성을 분석하고 리팩토링 플랜을 짜줘. 특히 외부 뱅킹 에이피아이 연동 부분은 건드리지 말고 내부 로직만 추상화해줘."
+        },
+        {
+          "persona": "QA 자동화 엔지니어",
+          "scenario": "문서가 없는 오래된 라이브러리를 최신 버전으로 마이그레이션하면서 파이테스트 기반의 회귀 테스트 스위트를 자동 생성함.",
+          "example_prompt": "기존 모듈의 입출력 데이터를 리서치해서 엣지 케이스를 포함한 파이테스트 코드를 생성해줘. 리팩토링 전후 결과가 일치하는지 리그레션 테스트를 실행해."
+        }
+      ],
+      "checklist": [
+        "research 서브에이전트로 리팩토링 대상의 상하위 의존성 리포트 생성하기",
+        "/plan 명령어로 리팩토링 단계를 3단계 이하의 작은 단위로 쪼개기",
+        "리팩토링 후 pytest를 실행하여 Diff Review에서 논리적 결함 확인하기"
+      ],
+      "chapters": [
+        {
+          "scene": "01",
+          "title": "왜 레거시 리팩토링이 두려운가?",
+          "start": 0.4
+        },
+        {
+          "scene": "02",
+          "title": "Research 서브에이전트와 /plan의 시너지",
+          "start": 41.42
+        },
+        {
+          "scene": "03",
+          "title": "백엔드 개발자의 실전 활용 사례",
+          "start": 83.6
+        },
+        {
+          "scene": "04",
+          "title": "자동화·리서치 직군 활용 사례",
+          "start": 123.72
+        },
+        {
+          "scene": "05",
+          "title": "리팩토링 설정 파일 완전 해부",
+          "start": 165.54
+        },
+        {
+          "scene": "06",
+          "title": "Before vs After 프롬프트 비교",
+          "start": 208.08
+        },
+        {
+          "scene": "07",
+          "title": "고수의 실전 팁 & 흔한 함정",
+          "start": 248.85
+        },
+        {
+          "scene": "08",
+          "title": "오늘 당장 해보는 실전 미션",
+          "start": 288.07
         }
       ]
     }
