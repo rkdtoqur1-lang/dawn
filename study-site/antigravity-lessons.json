@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-23T21:29:21+09:00",
+  "updated_at": "2026-12-24T18:26:24+09:00",
   "lessons": [
     {
       "lesson_number": 1,
@@ -1230,6 +1230,83 @@
           "scene": "08",
           "title": "오늘 당장 해보는 실전 미션",
           "start": 288.07
+        }
+      ]
+    },
+    {
+      "lesson_number": 17,
+      "stage": "6단계 · 심화 실전 응용",
+      "title": "문서·논문 학습 허브 및 시각화 자동화 (심화 1)",
+      "summary": "PDF 및 논문 자료를 파이단틱(Pydantic) 기반의 제이슨(JSON) 스키마로 구조화하고, 이를 인터랙티브한 에스브이지(SVG) 시각화 학습 노트로 자동 변환하는 고수들의 실전 파이프라인을 다룹니다.",
+      "published_date": "2026-12-24",
+      "duration_sec": 331.11,
+      "video_path": "assets/videos/lesson-17.mp4",
+      "vtt_path": "assets/videos/lesson-17.vtt",
+      "poster_path": "assets/videos/lesson-17-poster.jpg",
+      "guide_md_path": "",
+      "code_title": "Pydantic Schema for Paper Analysis",
+      "code_snippet": "from pydantic import BaseModel, Field\nfrom typing import List\n\nclass ConceptNode(BaseModel):\n    id: str = Field(..., description='Unique ID for the concept')\n    label: str = Field(..., description='Name of the concept')\n    summary: str = Field(..., description='Brief explanation')\n    links: List[str] = Field(default=[], description='IDs of related nodes')\n\nclass StudyMap(BaseModel):\n    title: str\n    nodes: List[ConceptNode]\n    svg_style: str = 'flowchart'",
+      "pro_tip": "복잡한 에스브이지(SVG)를 한 번에 그리려 하지 말고, 먼저 제이슨(JSON) 구조로 데이터를 완전히 정제한 뒤, 별도의 에이전트 단계에서 그 데이터를 시각화 코드로 변환하게 하면 정확도가 비약적으로 상승합니다.",
+      "pitfall": "너무 큰 피디에프(PDF) 파일을 한 번에 처리하면 컨텍스트 토큰 제한에 걸려 데이터가 유실됩니다. 페이지 단위로 나누어 추출하거나 제미나이의 롱 컨텍스트 모드를 활용해 청크 단위로 검증해야 합니다.",
+      "prompt_before": "첨부된 논문을 읽고 요약해 줘. 그리고 관련 내용을 그림이나 도표로 보여줘.",
+      "prompt_after": "첨부된 피디에프(PDF)에서 핵심 개념과 관계도를 추출해. 출력은 반드시 제공된 파이단틱(Pydantic) 모델의 제이슨(JSON) 스키마를 준수해야 하며, 최종 결과물은 인터랙티브한 에스브이지(SVG) 아티팩트로 생성해서 스터디 허브(Study Hub) 폴더에 저장해.",
+      "real_world_cases": [
+        {
+          "persona": "인공지능 연구원",
+          "scenario": "매일 쏟아지는 아카이브 논문 수십 편을 에이지와이(AGY) 에이전트에게 맡겨, 핵심 수식과 방법론을 구조화된 제이슨(JSON)으로 저장하고 이를 트리 구조의 에스브이지(SVG) 맵으로 시각화하여 지식 베이스를 구축함.",
+          "example_prompt": "@file:paper.pdf 에 기술된 연구 방법론을 '메소드-인풋-아웃풋' 구조로 분석하고, 각 단계의 의존성을 보여주는 다이내믹 에스브이지(SVG) 다이어그램을 아티팩트로 생성해."
+        },
+        {
+          "persona": "시장 조사 분석가",
+          "scenario": "수백 페이지의 분기별 산업 리포트에서 주요 지표를 자동 추출. 제이슨 스키마(JSON Schema)로 검증된 데이터만 추려낸 뒤, 웹 브라우저에서 바로 확인 가능한 대화형 에이치티엠엘(HTML) 학습 보드와 아티팩트를 자동 생성함.",
+          "example_prompt": "리포트 내의 수치 데이터를 제이슨(JSON) 형식으로 정규화하고, 연도별 성장률을 비교하는 인터랙티브 차트가 포함된 에이치티엠엘(HTML) 결과물을 제작해 줘."
+        }
+      ],
+      "checklist": [
+        "추출할 데이터의 형식을 정의한 파이단틱(Pydantic) 모델 파일 준비",
+        "에이지와이(AGY) 실행 시 아티팩트 생성 옵션 활성화 여부 확인",
+        "결과물을 저장할 스터디 허브(Study Hub) 디렉토리 경로 설정"
+      ],
+      "chapters": [
+        {
+          "scene": "01",
+          "title": "수동 요약의 한계를 넘는 자동 학습 허브",
+          "start": 0.4
+        },
+        {
+          "scene": "02",
+          "title": "Pydantic과 Artifact의 결합",
+          "start": 45.15
+        },
+        {
+          "scene": "03",
+          "title": "연구원을 위한 지식 맵핑 자동화",
+          "start": 85.06
+        },
+        {
+          "scene": "04",
+          "title": "시장 보고서의 대시보드 변환",
+          "start": 129.93
+        },
+        {
+          "scene": "05",
+          "title": "성공적인 구조화를 위한 스키마 설계",
+          "start": 172.57
+        },
+        {
+          "scene": "06",
+          "title": "Prompt Before vs After",
+          "start": 211.96
+        },
+        {
+          "scene": "07",
+          "title": "고수들의 실전 팁과 흔한 함정",
+          "start": 253.38
+        },
+        {
+          "scene": "08",
+          "title": "오늘 당장 해보는 10분 실전 미션",
+          "start": 291.57
         }
       ]
     }
