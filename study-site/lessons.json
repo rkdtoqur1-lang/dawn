@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-24T10:22:01+09:00",
+  "updated_at": "2026-12-25T10:14:23+09:00",
   "lessons": [
     {
       "lesson_number": 2,
@@ -1890,6 +1890,125 @@
           ],
           "answer_index": 2,
           "explanation": "과도한 Overdrive는 패드 손상, 니들 마모, 서지 스트레스를 유발하며 게이트 산화막 마진과는 무관합니다."
+        }
+      ]
+    },
+    {
+      "lesson_number": 18,
+      "stage": "5단계 · 심화 시리즈 · 메모리",
+      "title": "3D NAND 적층 심화 — ONO Stack, Cell-to-Cell Interference & Read Disturb",
+      "summary": "수백 단 High Aspect Ratio Contact(HARC) 구조에서 ONO(Oxide-Nitride-Oxide) 또는 Charge Trap Layer에 전자가 포획될 때 발생하는 TLC/QLC V_th 분포 퍼짐과 Read Disturb 현상을 분석하고, ATE에서 이를 검출하기 위한 Program/Read Verify 최적화 테스트 기법을 다룹니다.",
+      "published_date": "2026-12-25",
+      "tags": [
+        "3D NAND",
+        "Charge Trap",
+        "TLC/QLC V_th 분포",
+        "Read Disturb",
+        "Program Verify"
+      ],
+      "key_metrics": [
+        {
+          "label": "TLC V_th State Margin",
+          "value": "< 200mV Window",
+          "note": "상태 간 구분이 엄격해지며 ATE에서 좁은 Pass/Fail Guardband 요구"
+        },
+        {
+          "label": "Read Disturb Stress",
+          "value": "Pass-Voltage (V_read) 10^5+",
+          "note": "반복 읽기 시 비선택 셀의 전자가 터널 산화막을 통해 트랩층으로 누출 유발"
+        },
+        {
+          "label": "HARC Etch Depth",
+          "value": "> 10um Aspect Ratio 60+",
+          "note": "채널 홀 상하단 CD(Critical Dimension) 테이퍼로 인한 V_th 편차 심화"
+        }
+      ],
+      "diagram": {
+        "title": "TLC 8개 상태(Er ~ P7) V_th 분포와 Read Disturb 마진 감소 메커니즘",
+        "caption": "수백 단 적층 채널 홀 내부에 형성된 TLC V_th 분포가 반복 읽기 전압(V_read) 스트레스로 인해 이동하며 Read Disturb 불량을 유발하는 현상",
+        "svg_markup": "<svg viewBox=\"0 0 640 320\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"640\" height=\"320\" fill=\"#f8fafc\" rx=\"8\"/><g transform=\"translate(40, 30)\"><path d=\"M 0 180 Q 20 40 40 180\" fill=\"#dbeafe\" stroke=\"#2563eb\" stroke-width=\"2\"/><path d=\"M 60 180 Q 80 40 100 180\" fill=\"#dbeafe\" stroke=\"#2563eb\" stroke-width=\"2\"/><path d=\"M 120 180 Q 140 40 160 180\" fill=\"#dbeafe\" stroke=\"#2563eb\" stroke-width=\"2\"/><path d=\"M 180 180 Q 200 40 220 180\" fill=\"#dbeafe\" stroke=\"#2563eb\" stroke-width=\"2\"/><path d=\"M 240 180 Q 260 40 280 180\" fill=\"#fed7aa\" stroke=\"#ea580c\" stroke-width=\"2\"/><path d=\"M 300 180 Q 320 40 340 180\" fill=\"#fed7aa\" stroke=\"#ea580c\" stroke-width=\"2\"/><path d=\"M 360 180 Q 380 40 400 180\" fill=\"#fecaca\" stroke=\"#dc2626\" stroke-width=\"2\"/><path d=\"M 420 180 Q 440 40 460 180\" fill=\"#fecaca\" stroke=\"#dc2626\" stroke-width=\"2\"/><line x1=\"-20\" y1=\"180\" x2=\"500\" y2=\"180\" stroke=\"#0f172a\" stroke-width=\"2\"/><text x=\"20\" y=\"205\" font-size=\"11\" fill=\"#0f172a\" font-weight=\"bold\">Er</text><text x=\"80\" y=\"205\" font-size=\"11\" fill=\"#0f172a\" font-weight=\"bold\">P1</text><text x=\"140\" y=\"205\" font-size=\"11\" fill=\"#0f172a\" font-weight=\"bold\">P2</text><text x=\"200\" y=\"205\" font-size=\"11\" fill=\"#0f172a\" font-weight=\"bold\">P3</text><text x=\"260\" y=\"205\" font-size=\"11\" fill=\"#0f172a\" font-weight=\"bold\">P4</text><text x=\"320\" y=\"205\" font-size=\"11\" fill=\"#0f172a\" font-weight=\"bold\">P5</text><text x=\"380\" y=\"205\" font-size=\"11\" fill=\"#0f172a\" font-weight=\"bold\">P6</text><text x=\"440\" y=\"205\" font-size=\"11\" fill=\"#0f172a\" font-weight=\"bold\">P7</text><path d=\"M 250 80 L 290 80\" stroke=\"#dc2626\" stroke-width=\"3\" stroke-dasharray=\"4\"/><text x=\"240\" y=\"60\" font-size=\"11\" fill=\"#dc2626\" font-weight=\"bold\">Read Disturb Shift (V_th Drop)</text><text x=\"100\" y=\"250\" font-size=\"12\" fill=\"#334155\">TLC 8-State V_th Distribution Over High-Aspect-Ratio Channel</text></g></svg>"
+      },
+      "comparison": {
+        "title": "Planar NAND (2D) vs. 3D NAND (Charge Trap) 특성 비교",
+        "left_header": "2D Floating Gate NAND",
+        "right_header": "3D Charge Trap Flash (CTF)",
+        "rows": [
+          {
+            "category": "Charge Storage Medium",
+            "left_detail": "Conductive Polysilicon Floating Gate",
+            "right_detail": "Insulating Silicon Nitride (Si3N4) Trap Layer",
+            "test_impact": "결함 발생 시 2D는 전체 전하 유실(Hard Fail), 3D는 부분 유실 및 국소적 V_th 드리프트 발생"
+          },
+          {
+            "category": "Cell-to-Cell Coupling",
+            "left_detail": "High (Cell 간 간격이 좁아 기생 용량 큼)",
+            "right_detail": "Low (절연막 트랩 특성으로 커플링 완화)",
+            "test_impact": "3D는 인접 셀 패턴 의존성이 낮으나, 수직 적층 간 스트링 전류 불균일(Vertical Uniformity) 검사 필수"
+          },
+          {
+            "category": "Read Disturb Vulnerability",
+            "left_detail": "Drain 전압 및 Pass 전압 스트레스에 민감",
+            "right_detail": "비선택 워드라인 V_read 반복 인가 시 누설 전류로 인한 V_th 변동",
+            "test_impact": "ATE에서 고속 Read Stress 패턴 수행 후 마진 저하 셀 스캔(Disturb Fail Screen) 알고리즘 적용"
+          },
+          {
+            "category": "Program Verify Scheme",
+            "left_detail": "Incremental Step Pulse Programming (ISPP)",
+            "right_detail": "ISPP + Tight Verify Loop for Multi-Level (TLC/QLC)",
+            "test_impact": "Verify 전압 정밀도(mV급) 검증을 위한 PMU/TMU 정밀 제어 및 ATE 타이밍 캘리브레이션 중요"
+          }
+        ]
+      },
+      "diagnostic_cases": [
+        {
+          "symptom": "웨이퍼 프로브(CP)에서 특정 단(Tier) 영역의 셀들이 P7 상태 Program Verify 시 Over-Programming으로 판정되어 Fail 비율 급증",
+          "suspected_fab_cause": "HARC 에칭 시 해당 단의 채널 홀 직경이 좁아져 국소적인 일렉트릭 Field 집중 및 Program Speed 가속화",
+          "test_engineer_action": "ATE 테스트 프로그램의 ISPP 펄스 크기(Delta V_pgm) 및 Start Voltage를 해당 배치의 티어별 보정값으로 조정하여 수율 확보"
+        },
+        {
+          "symptom": "고온(High Temp) DC 테스트 조건에서 Read Disturb 테스트 수행 후 Er 상태 셀의 V_th가 상한선을 이탈하여 마진 부족 에러 발생",
+          "suspected_fab_cause": "터널 산화막 품질 저하로 인한 핫캐리어 주입 및 고온 열자극에 의한 트랩 전하 역방향 누설",
+          "test_engineer_action": "바디바이어스 및 V_read 스트레스 타임(Stress Duration)을 가변하는 샤무드(Shmoo) 플롯을 돌려 가공 공정 마진 열화 여부 검증"
+        },
+        {
+          "symptom": "멀티 패스 테스트 중 QLC 상태의 P1~P4 경계면에서 비트 플립(Bit Flip) 및 ECC 에러 카운트 임계치 초과 현상 빈발",
+          "suspected_fab_cause": "셀 간 기생 커플링과 백패턴(Back-pattern) 의존성에 의한 V_th 분포의 Broadening 현상",
+          "test_engineer_action": "Read Reference Voltage를 가변하여 최적의 Optimum Read Margin을 찾는 ATE Margin Recovery 알고리즘 적용 및 패스 관리"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "3D NAND CTF(Charge Trap Flash) 구조에서 비선택 워드라인에 높은 Pass 전압(V_read)이 반복적으로 인가될 때 발생하는 주요 현상으로 가장 적절한 것은?",
+          "options": [
+            "플로팅 게이트의 전자 완전 소멸로 인한 강제 소거",
+            "절연 질화막(Si3N4) 트랩층으로 전하 누출 또는 유입을 야기하는 Read Disturb",
+            "채널 폴리실리콘의 단선으로 인한 오픈(Open) 불량",
+            "소스-드레인 간 쇼트(Short) 현상"
+          ],
+          "answer_index": 1,
+          "explanation": "Read Disturb는 반복적인 읽기 동작 시 비선택 워드라인에 인가되는 V_read 스트레스로 인해 터널 산화막을 통해 전자가 트랩층으로 이동하거나 빠져나가 V_th 분포를 흐트러뜨리는 현상입니다."
+        },
+        {
+          "question": "TLC/QLC 3D NAND 테스트 시 V_th 분포 마진이 매우 좁아지는 원인과 ATE 테스트 관점의 대책으로 올바른 것은?",
+          "options": [
+            "상태 수(8개 또는 16개) 대비 허용 윈도우가 좁으므로 정밀한 V_th Verifying과 타이트한 ATE 전압 분해능 적용",
+            "테스트 온도를 150도로 고정하여 전하를 완전히 날려버림",
+            "ISPP 펄스 전압을 최대치로 고정하여 한 번에 프로그램",
+            "Read Disturb 테스트를 생략하여 테스트 타임 단축"
+          ],
+          "answer_index": 0,
+          "explanation": "TLC/QLC는 다중 비트를 표현하기 위해 하나의 셀 내에 수많은 V_th 상태를 밀집시켜야 하므로 윈도우가 좁습니다. 따라서 ATE는 mV 단위의 정밀한 V_th 측정과 엄격한 Verify를 수행해야 합니다."
+        },
+        {
+          "question": "HARC(High Aspect Ratio Contact) 에칭 공정 편차로 인해 웨이퍼 내 상/하단 채널 홀 CD(Critical Dimension)가 불균일할 때, ATE DC 테스트에서 주로 관찰되는 증상은?",
+          "options": [
+            "모든 셀의 V_th가 정확히 일치함",
+            "특정 적층 단(Tier)에서만 V_th 상하한 이탈 또는 Program/Erase 속도 편차 발생",
+            "패키지 이후에만 불량이 발생하여 CP 테스트로는 전혀 검출 불가",
+            "기판(Substrate) 누설 전류가 0으로 수렴함"
+          ],
+          "answer_index": 1,
+          "explanation": "HARC 에칭 특성상 상하단 CD 차이가 발생하면 국소적인 전계 강도 변화로 인해 특정 Tier에서 V_th 분포 왜곡이나 P/E 스피드 차이가 발생하며, 이는 ATE의 티어별 테스트로 검출할 수 있습니다."
         }
       ]
     }
