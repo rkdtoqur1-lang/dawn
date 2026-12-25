@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-24T21:37:46+09:00",
+  "updated_at": "2026-12-25T18:33:56+09:00",
   "lessons": [
     {
       "lesson_number": 1,
@@ -1307,6 +1307,83 @@
           "scene": "08",
           "title": "오늘 당장 해보는 10분 실전 미션",
           "start": 291.57
+        }
+      ]
+    },
+    {
+      "lesson_number": 18,
+      "stage": "6단계 · 심화 실전 응용",
+      "title": "다중 에이전트(Swarm/Workflow) 실전 패턴 (심화 1)",
+      "summary": "다중 에이전트 워크플로우를 통해 복잡한 작업을 병렬로 처리하고 교차 검증하여 개발 시간을 50% 이상 단축하는 실전 심화 기법입니다.",
+      "published_date": "2026-12-25",
+      "duration_sec": 315.98,
+      "video_path": "assets/videos/lesson-18.mp4",
+      "vtt_path": "assets/videos/lesson-18.vtt",
+      "poster_path": "assets/videos/lesson-18-poster.jpg",
+      "guide_md_path": "",
+      "code_title": "Antigravity Workflow Configuration Example",
+      "code_snippet": "workflow:\n  - name: parallel_dev\n    type: parallel\n    agents: [coder, tester, reviewer]\n    config:\n      concurrency: 3\n  - name: integration\n    type: verification\n    input: \"@parallel_dev.output\"\n    condition: \"all_tests_passed\"",
+      "pro_tip": "워크플로우 각 단계에 '최대 3회 재시도'와 같은 명시적 탈출 조건을 정의하여 무한 루프와 토큰 낭비를 방지하세요.",
+      "pitfall": "너무 많은 서브에이전트를 동시에 호출하면 컨텍스트 공유 비용이 실행 비용보다 커질 수 있으므로 최대 5개 이내로 그룹화하는 것이 좋습니다.",
+      "prompt_before": "복잡한 파이썬 백엔드 앱을 만들고 데이터베이스 연결이랑 테스트 코드까지 한 번에 작성해줘.",
+      "prompt_after": "/teamwork 명령을 실행한다. '런 워크플로우'를 통해 백엔드 엔지니어, 디비 전문가, 테스터 에이전트를 '패럴렐'하게 가동하라. 결과물은 '베리피케이션' 단계에서 상호 검토 후 병합한다.",
+      "real_world_cases": [
+        {
+          "persona": "풀스택 리드 개발자",
+          "scenario": "기존 레거시 자바 코드를 마이크로서비스 아키텍처로 전환하며 각 모듈의 인터페이스를 동시 설계",
+          "example_prompt": "/teamwork 세 개의 서브에이전트를 가동한다. 에이전트 에이는 도메인 로직 변환, 비는 레스트 에이피아이 설계, 씨는 유닛 테스트 생성을 맡는다. 모든 작업은 패럴렐로 진행하고 최종 결과는 워크플로우 문서에 따라 통합하라."
+        },
+        {
+          "persona": "자동화 데이터 엔지니어",
+          "scenario": "여러 소스의 시장 데이터를 실시간으로 크롤링하고 데이터 정합성을 서로 다른 에이전트가 교차 검토",
+          "example_prompt": "데이터 수집 에이전트 두 개가 서로 다른 출처를 크롤링하게 하라. 세 번째 에이전트는 '베리피케이션' 단계에서 수집된 데이터의 오차 범위를 계산하고 십 퍼센트 이상 차이 나면 재시도 명령을 내리는 런 워크플로우를 실행하라."
+        }
+      ],
+      "checklist": [
+        "run_workflow 기능을 사용하여 작업 단계를 논리적으로 분리했는가?",
+        "Parallel 키워드를 통해 독립적인 모듈을 병렬로 생성하도록 설정했는가?",
+        "Verification 단계를 추가하여 서브에이전트 간의 결과물 충돌을 방지했는가?"
+      ],
+      "chapters": [
+        {
+          "scene": "01",
+          "title": "대규모 프로젝트의 병목 해결",
+          "start": 0.4
+        },
+        {
+          "scene": "02",
+          "title": "Swarm & Workflow 아키텍처",
+          "start": 40.56
+        },
+        {
+          "scene": "03",
+          "title": "백엔드 아키텍처 마이그레이션",
+          "start": 78.77
+        },
+        {
+          "scene": "04",
+          "title": "자동화 데이터 리서치 파이프라인",
+          "start": 116.49
+        },
+        {
+          "scene": "05",
+          "title": "Workflow 설정 파일 완전 정복",
+          "start": 156.69
+        },
+        {
+          "scene": "06",
+          "title": "Before vs After 프롬프트",
+          "start": 195.12
+        },
+        {
+          "scene": "07",
+          "title": "함정과 고급 최적화 팁",
+          "start": 236.24
+        },
+        {
+          "scene": "08",
+          "title": "오늘의 10분 실전 미션",
+          "start": 274.71
         }
       ]
     }
