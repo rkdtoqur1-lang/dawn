@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-25T21:24:13+09:00",
+  "updated_at": "2026-12-26T18:09:02+09:00",
   "lessons": [
     {
       "lesson_number": 1,
@@ -1384,6 +1384,83 @@
           "scene": "08",
           "title": "오늘의 10분 실전 미션",
           "start": 274.71
+        }
+      ]
+    },
+    {
+      "lesson_number": 19,
+      "stage": "6단계 · 심화 실전 응용",
+      "title": "데이터·리포트 자동화 파이프라인 설계 (심화 2)",
+      "summary": "GitHub Actions와 Gemini API의 Structured Output 기능을 결합하여 매일 정해진 시간에 데이터를 수집, 분석하고 이메일로 전송하는 완전 자동화 리포트 파이프라인의 설계 및 구현 방법을 학습합니다.",
+      "published_date": "2026-12-26",
+      "duration_sec": 329.03,
+      "video_path": "assets/videos/lesson-19.mp4",
+      "vtt_path": "assets/videos/lesson-19.vtt",
+      "poster_path": "assets/videos/lesson-19-poster.jpg",
+      "guide_md_path": "",
+      "code_title": "GitHub Actions Workflow YAML",
+      "code_snippet": "name: Daily AI Report\non:\n  schedule:\n    - cron: '0 0 * * *'\njobs:\n  report:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - name: Run Gemini Script\n        env:\n          GEMINI_API_KEY: ${{ secrets.GEMINI_KEY }}\n        run: python main.py",
+      "pro_tip": "제미나이 에이피아이의 리스폰스 마임 타입을 잭슨이나 제이슨 객체로 고정하면, 깃허브 액션즈 환경에서 파이썬 스크립트가 별도의 파싱 로직 없이도 즉시 데이터를 가공할 수 있어 파이프라인 안정성이 급격히 올라갑니다.",
+      "pitfall": "깃허브 액션즈의 기본 타임아웃 설정을 너무 짧게 잡으면 에이피아이 응답 지연 시 워크플로우가 실패합니다. 또한 에이피아이 키를 코드에 직접 노출하지 말고 반드시 깃허브 시크릿에 등록해 관리해야 보안 사고를 막을 수 있습니다.",
+      "prompt_before": "최근 수집된 뉴스 데이터들을 요약해서 보고서 형식으로 작성해줘. 중요한 내용은 강조하고 이메일로 보낼 수 있게 정리해줘.",
+      "prompt_after": "너는 전문 데이터 분석가야. 제공된 뉴스 리스트를 분석해. 출력은 반드시 JSON 형식이어야 하며, 필드는 'summary'(3문장 요약), 'key_trends'(배열), 'priority'(High/Medium/Low)를 포함해. 'response_mime_type': 'application/json' 설정을 준수해.",
+      "real_world_cases": [
+        {
+          "persona": "백엔드 SRE 엔지니어",
+          "scenario": "매일 새벽 2시, 서버 에러 로그와 성능 지표를 깃허브 액션즈로 수집하고 제미나이가 장애 징후를 분석하여 팀 슬랙과 이메일로 브리핑을 전송하는 시스템 구축",
+          "example_prompt": "어제 발생한 오백번대 에러 로그들을 분석해서 공통적인 원인을 파악해줘. 특히 데이터베이스 연결 지연과 관련된 패턴이 있는지 집중적으로 살펴보고 JSON 형태로 결과를 반환해."
+        },
+        {
+          "persona": "뉴스레터 운영자",
+          "scenario": "구글 뉴스 에이피아이로 특정 키워드를 검색해 수집한 뒤, 제미나이로 각 기사의 핵심을 추출하고 에스엠티피를 이용해 구독자에게 자동 발송하는 파이프라인 운영",
+          "example_prompt": "수집된 기사 오십 개 중에서 생성형 에이아이 산업에 가장 영향력이 큰 기사 다섯 개를 선정해. 각 기사별로 한 줄 요약과 선정 이유를 포함한 이메일 본문 마크다운을 생성해줘."
+        }
+      ],
+      "checklist": [
+        "깃허브 시크릿에 GEMINI_API_KEY와 SMTP 설정값 등록 완료하기",
+        "GitHub Actions의 .yml 파일에 cron 스케줄과 python 실행 환경 구성하기",
+        "Gemini의 Structured Output을 활용해 결과값이 JSON으로 정확히 나오는지 확인하기"
+      ],
+      "chapters": [
+        {
+          "scene": "01",
+          "title": "수작업 리포트의 한계와 자동화 가치",
+          "start": 0.4
+        },
+        {
+          "scene": "02",
+          "title": "자동화 파이프라인의 핵심 구조",
+          "start": 40.65
+        },
+        {
+          "scene": "03",
+          "title": "엔지니어를 위한 모니터링 자동화",
+          "start": 82.61
+        },
+        {
+          "scene": "04",
+          "title": "비즈니스 리서치 자동 파이프라인",
+          "start": 123.95
+        },
+        {
+          "scene": "05",
+          "title": "파이프라인 핵심 코드 해부",
+          "start": 163.94
+        },
+        {
+          "scene": "06",
+          "title": "Before vs After 프롬프트 비교",
+          "start": 207.12
+        },
+        {
+          "scene": "07",
+          "title": "고수의 실전 팁과 함정 피하기",
+          "start": 248.48
+        },
+        {
+          "scene": "08",
+          "title": "오늘의 10분 실전 미션",
+          "start": 288.1
         }
       ]
     }
