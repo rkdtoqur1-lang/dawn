@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-25T10:14:23+09:00",
+  "updated_at": "2026-12-28T09:56:26+09:00",
   "lessons": [
     {
       "lesson_number": 2,
@@ -2009,6 +2009,125 @@
           ],
           "answer_index": 1,
           "explanation": "HARC 에칭 특성상 상하단 CD 차이가 발생하면 국소적인 전계 강도 변화로 인해 특정 Tier에서 V_th 분포 왜곡이나 P/E 스피드 차이가 발생하며, 이는 ATE의 티어별 테스트로 검출할 수 있습니다."
+        }
+      ]
+    },
+    {
+      "lesson_number": 19,
+      "stage": "5단계 · 심화 시리즈 · SiC 소자",
+      "title": "SiC MOSFET Short-Circuit(단락 내량) 물리와 R_ds(on) 트레이드오프 (#19)",
+      "summary": "SiC MOSFET의 짧은 단락 내량(t_sc) 시간과 R_ds(on) 간의 트레이드오프 관계를 분석하고, JFET 영역 설계 및 포화 전류(I_sat) 억제 메커니즘이 Wafer Test 및 ATE 스크리닝에 미치는 영향을 다룹니다.",
+      "published_date": "2026-12-28",
+      "tags": [
+        "Short-Circuit",
+        "t_sc",
+        "Saturation Current",
+        "JFET Pinch-off",
+        "Thermal Runaway"
+      ],
+      "key_metrics": [
+        {
+          "label": "단락 내량 (t_sc)",
+          "value": "2 ~ 5 µs",
+          "note": "Si 대비 좁은 밴드갭·고전류 밀도로 인해 매우 취약함"
+        },
+        {
+          "label": "포화 전류 (I_sat)",
+          "value": "5 ~ 10 × I_nom",
+          "note": "높은 정전용량 및 고전계 이동도로 과도 전류 밀도 급증"
+        },
+        {
+          "label": "채널 이동도 (µ_ch)",
+          "value": "20 ~ 50 cm²/Vs",
+          "note": "게이트 산화막 계면 결함(D_it)으로 인한 R_ds(on) 주요 기여 인자"
+        }
+      ],
+      "diagram": {
+        "title": "SiC MOSFET Short-Circuit 파형 및 열 폭주 시퀀스",
+        "caption": "단락 발생 시 V_ds 고전압 상태에서 I_sat가 유지되면서 발생하는 국부 발열과 t_sc 경과 후 열 폭주(Thermal Runaway) 도달 과정",
+        "svg_markup": "<svg viewBox=\"0 0 640 320\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"640\" height=\"320\" fill=\"#f8fafc\" rx=\"8\" /><g transform=\"translate(40,30)\"><rect x=\"0\" y=\"0\" width=\"260\" height=\"120\" fill=\"#eff6ff\" stroke=\"#2563eb\" stroke-width=\"1.5\" rx=\"6\" /><text x=\"15\" y=\"25\" font-size=\"13\" font-weight=\"bold\" fill=\"#1e3a8a\">1. Short-Circuit Initiation</text><text x=\"15\" y=\"50\" font-size=\"11\" fill=\"#334155\">- V_gs = +15V (Turn-on)</text><text x=\"15\" y=\"70\" font-size=\"11\" fill=\"#334155\">- V_ds = Bus Voltage (예: 800V)</text><text x=\"15\" y=\"95\" font-size=\"11\" font-weight=\"bold\" fill=\"#dc2626\">I_sat 과도 흘러 채널 전력 밀도 극대화</text></g><g transform=\"translate(340,30)\"><rect x=\"0\" y=\"0\" width=\"260\" height=\"120\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"1.5\" rx=\"6\" /><text x=\"15\" y=\"25\" font-size=\"13\" font-weight=\"bold\" fill=\"#78350f\">2. Transient Dissipation (t_sc)</text><text x=\"15\" y=\"50\" font-size=\"11\" fill=\"#334155\">- 지속 시간: t_sc (2 ~ 5 µs)</text><text x=\"15\" y=\"70\" font-size=\"11\" fill=\"#334155\">- 전력 P = V_ds × I_sat 가 셀 단위 집중</text><text x=\"15\" y=\"95\" font-size=\"11\" font-weight=\"bold\" fill=\"#b45309\">접합 온도(T_j) 급격한 수직 상승</text></g><g transform=\"translate(190,180)\"><rect x=\"0\" y=\"0\" width=\"260\" height=\"110\" fill=\"#fef2f2\" stroke=\"#dc2626\" stroke-width=\"1.5\" rx=\"6\" /><text x=\"15\" y=\"25\" font-size=\"13\" font-weight=\"bold\" fill=\"#991b1b\">3. Thermal Runaway & Failure</text><text x=\"15\" y=\"50\" font-size=\"11\" fill=\"#334155\">- 진성 캐리어 폭증으로 I_dss / 누설 급증</text><text x=\"15\" y=\"75\" font-size=\"11\" font-weight=\"bold\" fill=\"#dc2626\">게이트 산화막 파괴 또는 실리콘탄화물 용융</text></g><path d=\"M 300 90 L 340 90\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"2\" marker-end=\"url(#arrow)\" /><path d=\"M 470 150 L 390 180\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"2\" marker-end=\"url(#arrow)\" /><defs><marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"5\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"#64748b\" /></marker></defs></svg>"
+      },
+      "comparison": {
+        "title": "Si 전력 MOSFET vs SiC MOSFET Short-Circuit 특성 비교",
+        "left_header": "Si MOSFET",
+        "right_header": "SiC MOSFET",
+        "rows": [
+          {
+            "category": "단락 내량 시간 (t_sc)",
+            "left_detail": "10 µs 이상 확보 용이 (넓은 열용량)",
+            "right_detail": "2 ~ 5 µs 로 매우 짧음",
+            "test_impact": "ATE 동적 단락 스크리닝 시 패키지 열화 및 파괴 위험 관리 강화 필요"
+          },
+          {
+            "category": "포화 전류 (I_sat) 특성",
+            "left_detail": "온도 상승 시 I_sat 감소 (음의 온도 계수)",
+            "right_detail": "온도에 따른 I_sat 변화가 적거나 복잡함",
+            "test_impact": "고온 DC 테스트 시 I_sat 제어 능력 평가가 신뢰성 예측에 직결"
+          },
+          {
+            "category": "R_ds(on) 과의 관계",
+            "left_detail": "셀 밀도와 I_sat 트레이드오프 상대적 완화",
+            "right_detail": "낮은 R_ds(on)을 위해 셀을 조밀하게 하면 I_sat 증가로 t_sc 단축",
+            "test_impact": "Wafer CP 단계에서 R_ds(on) Binning과 I_sat 상관관계 분석 필수"
+          },
+          {
+            "category": "열전도도 및 발열 집중",
+            "left_detail": "상대적으로 낮은 열전도도로 인한 열 확산 제약",
+            "right_detail": "높은 열전도도이나 작은 칩 면적 대비 전력 밀도 극심",
+            "test_impact": "DC 파라미터 측정 시 Self-heating 효과에 의한 V_th, R_ds(on) 왜곡 주의"
+          }
+        ]
+      },
+      "diagnostic_cases": [
+        {
+          "symptom": "Wafer CP 고온 DC 테스트에서 R_ds(on)은 스펙 내이나, 특정 셀 디자인 lot에서 I_sat가 상한치를 초과함",
+          "suspected_fab_cause": "게이트 산화막 두께(t_ox) 공정 얇아짐 또는 채널 폭(W/L) 설계 과도",
+          "test_engineer_action": "ATE 테스트 프로그램에서 I_sat 한계치 초과 칩을 Fail 처리하고, fab에 게이트 산화막 두께 및 JFET 임플란트 도핑 농도 피드백"
+        },
+        {
+          "symptom": "단락 내량 평가 샘플링 테스트 중 초기 t_sc 구간에서 게이트-소스 간 단락(Gate Short) 불량 발생",
+          "suspected_fab_cause": "폴리실리콘 게이트 에칭 잔류물 또는 산화막 국부 결함(D_it 과다)",
+          "test_engineer_action": "I_gss (Gate Leakage) 누설전류 소스 미세 측정(pA~nA 단위)을 강화하여 잠재적 산화막 불량 칩을 사전 스크리닝"
+        },
+        {
+          "symptom": "V_th 테스트 시 인가 전류(I_d = 1mA) 지점에서의 전압이 로트별로 0.2V 이상 편차를 보임",
+          "suspected_fab_cause": "SiC/SiO2 계면의 인터페이스 트랩 밀도(D_it) 변동 또는 이온 주입 활성화 어닐링 온도 편차",
+          "test_engineer_action": "CP 프로브 카드 컨택 상태 점검 후, 동적 V_th 테스트 조건의 Pulse Width를 조정하여 Self-heating 오차 배제"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "SiC MOSFET이 Si MOSFET에 비해 Short-Circuit 내량(t_sc)이 짧은 주요 원인으로 가장 적절한 것은?",
+          "options": [
+            "전자의 이동도가 Si보다 현저히 낮기 때문",
+            "칩 면적이 동일 전력 기준에서 훨씬 크고 열용량이 거대하기 때문",
+            "단위 면적당 전력 밀도가 높고 밴드갭이 넓어 고전계 상태에서 포화 전류 밀도가 집중되기 때문",
+            "산화막 두께가 Si MOSFET보다 수십 배 두껍기 때문"
+          ],
+          "answer_index": 2,
+          "explanation": "SiC MOSFET은 작은 칩 사이즈에 높은 전압과 큰 포화 전류(I_sat)가 집중되므로 단위 면적당 발열량이 극심해져 t_sc가 짧아집니다."
+        },
+        {
+          "question": "Wafer Test 단계에서 SiC MOSFET의 R_ds(on)과 Short-Circuit 내량 간의 트레이드오프를 관리하기 위해 주로 모니터링해야 하는 ATE 파라미터는?",
+          "options": [
+            "V_sd (Body Diode Forward Voltage)",
+            "I_sat (Saturation Current) 및 V_th (Threshold Voltage)",
+            "C_rss (Reverse Transfer Capacitance) 단독",
+            "BV_dss (Drain-Source Breakdown Voltage)의 누설 전류"
+          ],
+          "answer_index": 1,
+          "explanation": "낮은 R_ds(on)을 추구할 때 I_sat가 함께 증가하여 t_sc가 악화되므로, CP ATE 테스트에서 I_sat와 V_th를 엄격히 모니터링해야 합니다."
+        },
+        {
+          "question": "고온(150°C 이상) Wafer DC 테스트 환경에서 SiC MOSFET 측정 시 발생하기 쉬운 오차 요인과 대응법으로 올바른 것은?",
+          "options": [
+            "Self-heating(자기 발열)로 인한 V_th 및 R_ds(on) 값의 왜곡을 방지하기 위해 펄스(Pulse) 측정 기법 적용",
+            "측정 시간을 무한정 늘려 열평형 상태를 억지로 유도",
+            "바디 다이오드를 순방향으로 강제 인가하여 고온 전류 상쇄",
+            "게이트 전압을 V_gs = 0V로 고정하고 드레인 전류만 측정"
+          ],
+          "answer_index": 0,
+          "explanation": "고온 및 고전류 테스트 시 Self-heating에 의해 측정값이 변동되므로, 짧은 펄스 폭을 사용하는 DC 측정 기법이 필수적입니다."
         }
       ]
     }
