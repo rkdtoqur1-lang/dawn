@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-28T23:33:35+09:00",
+  "updated_at": "2026-12-29T19:04:44+09:00",
   "lessons": [
     {
       "lesson_number": 1,
@@ -1615,6 +1615,83 @@
           "scene": "08",
           "title": "나만의 Study Hub 만들기",
           "start": 237.52
+        }
+      ]
+    },
+    {
+      "lesson_number": 22,
+      "stage": "6단계 · 심화 실전 응용",
+      "title": "다중 에이전트(Swarm/Workflow) 실전 패턴 (심화 2)",
+      "summary": "다중 에이전트 병렬 처리 및 교차 검증 파이프라인을 통한 작업 시간 단축 및 품질 극대화",
+      "published_date": "2026-12-29",
+      "duration_sec": 288.16,
+      "video_path": "assets/videos/lesson-22.mp4",
+      "vtt_path": "assets/videos/lesson-22.vtt",
+      "poster_path": "assets/videos/lesson-22-poster.jpg",
+      "guide_md_path": "",
+      "code_title": "Workflow Configuration (workflow_config.json)",
+      "code_snippet": "{\n  \"workflow_name\": \"Parallel_Dev_QA\",\n  \"steps\": [\n    { \"id\": \"dev\", \"action\": \"generate_code\", \"parallel\": true },\n    { \"id\": \"test\", \"action\": \"run_pytest\", \"depends_on\": [\"dev\"] },\n    { \"id\": \"verify\", \"action\": \"cross_check\", \"agent\": \"Senior_Verifier\" }\n  ],\n  \"concurrency_limit\": 4\n}",
+      "pro_tip": "서브에이전트에게 작업을 맡길 때 반드시 '단일 책임 원칙'을 적용하세요. 한 에이전트가 검증과 수정을 동시에 하면 자기 객관화에 실패할 확률이 높으므로, 검증용 에이전트(Verifier)를 별도로 분리하는 것이 핵심입니다.",
+      "pitfall": "모든 작업을 병렬로 돌리면 에이전트 간 의존성(Dependency) 문제가 발생하여 엉뚱한 데이터를 참조할 수 있습니다. 런 워크플로우를 설계할 때 데이터의 흐름이 막히지 않도록 선행 조건(Pre-requisites)을 명확히 정의해야 합니다.",
+      "prompt_before": "복잡한 파이프라인 코드를 작성하고 테스트 케이스도 5개 만들어줘. 보안 취약점도 같이 점검해서 보고서로 제출해.",
+      "prompt_after": "/teamwork 기능을 사용하여 3개의 서브에이전트를 생성해. 에이전트 1은 파이프라인 핵심 로직 구현, 에이전트 2는 해당 로직에 대한 경계값 테스트 케이스 5개 생성, 에이전트 3은 보안 취약점 정적 분석을 담당해. 각 결과는 리포트 폴더에 개별 파일로 저장하고, 최종적으로 마스터 에이전트가 통합 검증을 수행해.",
+      "real_world_cases": [
+        {
+          "persona": "풀스택 플랫폼 엔지니어",
+          "scenario": "마이크로서비스 아키텍처(MSA)의 10개 서비스에 대한 동시 업데이트 및 통합 테스트 자동화",
+          "example_prompt": "/teamwork 서브에이전트 5명을 가동해. 에이전트 에이부터 이는 각각 지정된 서비스의 도커 파일을 업데이트하고, 업데이트가 완료되면 런 워크플로우로 통합 테스트 스크립트를 병렬 실행해. 실패한 서비스만 따로 분류해서 에이지와이에게 수정 제안을 요청해."
+        },
+        {
+          "persona": "글로벌 시장 조사 전문가",
+          "scenario": "5개 국가의 경쟁사 웹사이트를 동시 크롤링하고 시장 점유율 데이터를 비교 분석하여 리포트 작성",
+          "example_prompt": "국가별 전담 에이전트를 배치해. 각 에이전트는 해당 국가의 경쟁사 언어 데이터를 분석하고 핵심 지표를 추출해. 모든 데이터가 수집되면 데이터 사이언티스트 에이전트가 교차 검증 파이프라인을 가동해서 수치 오류를 잡아내고 최종 마켓 인텔리전스 대시보드를 마크다운으로 구성해."
+        }
+      ],
+      "checklist": [
+        "각 서브에이전트의 역할 정의서(ROLE.md)를 프로젝트 루트에 작성했는가?",
+        "병렬 작업 간 데이터 충돌을 방지하기 위한 파일 명명 규칙을 수립했는가?",
+        "최종 검증 에이전트에게 'Pass/Fail' 기준이 명시된 체크리스트를 전달했는가?"
+      ],
+      "chapters": [
+        {
+          "scene": "01",
+          "title": "왜 다중 에이전트 병렬 처리가 필수인가?",
+          "start": 0.4
+        },
+        {
+          "scene": "02",
+          "title": "/teamwork와 run_workflow의 내부 메커니즘",
+          "start": 36.66
+        },
+        {
+          "scene": "03",
+          "title": "엔지니어를 위한 인프라 자동화 패턴",
+          "start": 73.21
+        },
+        {
+          "scene": "04",
+          "title": "비개발 직군을 위한 리서치 자동화",
+          "start": 108.3
+        },
+        {
+          "scene": "05",
+          "title": "Workflow 설정 파일 완벽 가이드",
+          "start": 146.32
+        },
+        {
+          "scene": "06",
+          "title": "Prompt Before vs After",
+          "start": 182.09
+        },
+        {
+          "scene": "07",
+          "title": "흔한 함정과 실전 트러블슈팅",
+          "start": 216.38
+        },
+        {
+          "scene": "08",
+          "title": "오늘 당장 해보는 10분 실전 미션",
+          "start": 253.02
         }
       ]
     }
