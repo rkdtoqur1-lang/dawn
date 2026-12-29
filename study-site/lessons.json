@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-28T09:56:26+09:00",
+  "updated_at": "2026-12-29T12:37:37+09:00",
   "lessons": [
     {
       "lesson_number": 2,
@@ -2128,6 +2128,115 @@
           ],
           "answer_index": 0,
           "explanation": "고온 및 고전류 테스트 시 Self-heating에 의해 측정값이 변동되므로, 짧은 펄스 폭을 사용하는 DC 측정 기법이 필수적입니다."
+        }
+      ]
+    },
+    {
+      "lesson_number": 20,
+      "stage": "5단계 · 심화 시리즈 · 테스트 실무",
+      "title": "Probe Card 기술 비교 — Cantilever vs Vertical(Cobra) vs MEMS (#20)",
+      "summary": "Cantilever, Vertical(Cobra), MEMS 프로브 카드의 구조적 특성을 이해하고, 특히 SiC 및 고밀도 디바이스 테스트 시 발생하는 패드 손상 및 CRES 관리 전략을 마스터합니다. 각 기술별 전류 허용치와 피치 대응력을 비교하여 최적의 테스트 설루션을 선정하는 기준을 제시합니다.",
+      "published_date": "2026-12-29",
+      "tags": [
+        "ProbeCard",
+        "Cantilever",
+        "VerticalProbe",
+        "MEMS",
+        "CRES",
+        "SiC"
+      ],
+      "key_metrics": [
+        {
+          "label": "CRES 관리 기준",
+          "value": "< 50 mΩ",
+          "note": "고전류 SiC 테스트 시 열 발생 및 오측정 방지 핵심 지표"
+        },
+        {
+          "label": "Overdrive 최적화",
+          "value": "30~70 μm",
+          "note": "Scrub mark 안정성과 패드 손상 최소화의 균형점"
+        },
+        {
+          "label": "피치 대응 능력",
+          "value": "MEMS < 40 μm",
+          "note": "최신 고집적 디바이스의 다핀(Multi-pin) 테스트 필수 요구사항"
+        }
+      ],
+      "diagram": {
+        "title": "Probe 니들 구조 및 기술별 특성 비교",
+        "caption": "좌측부터 Cantilever(와이어 방식), Vertical(좌굴식 코브라), MEMS(리소그래피 방식)의 단면 구조 비교",
+        "svg_markup": "<svg viewBox=\"0 0 640 320\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"40\" y=\"100\" width=\"120\" height=\"120\" fill=\"#eff6ff\" stroke=\"#2563eb\"/><text x=\"55\" y=\"235\" font-size=\"12\">Cantilever: 저가형</text><path d=\"M 100 100 L 140 160 L 160 160\" stroke=\"#2563eb\" fill=\"none\" stroke-width=\"3\"/><rect x=\"260\" y=\"100\" width=\"120\" height=\"120\" fill=\"#fef3c7\" stroke=\"#d97706\"/><text x=\"285\" y=\"235\" font-size=\"12\">Vertical: 고밀도</text><path d=\"M 320 100 L 320 200\" stroke=\"#d97706\" fill=\"none\" stroke-width=\"3\"/><rect x=\"480\" y=\"100\" width=\"120\" height=\"120\" fill=\"#ecfdf5\" stroke=\"#059669\"/><text x=\"510\" y=\"235\" font-size=\"12\">MEMS: 정밀형</text><rect x=\"520\" y=\"120\" width=\"40\" height=\"80\" fill=\"#059669\"/><line x1=\"20\" y1=\"260\" x2=\"620\" y2=\"260\" stroke=\"#0f172a\" stroke-width=\"2\"/><text x=\"20\" y=\"285\" font-size=\"12\">피치: 넓음(>100μm)</text><text x=\"530\" y=\"285\" font-size=\"12\">매우 좁음(<40μm)</text></svg>"
+      },
+      "comparison": {
+        "title": "기술별 핵심 스펙 대비",
+        "left_header": "Cantilever",
+        "right_header": "MEMS",
+        "rows": [
+          {
+            "category": "구조",
+            "left_detail": "와이어 굽힘형",
+            "right_detail": "반도체 공정(Litho) 제조",
+            "test_impact": "MEMS는 Scrub 길이가 짧아 미세 패드 손상 방지에 유리함"
+          },
+          {
+            "category": "전류 용량",
+            "left_detail": "상대적으로 높음",
+            "right_detail": "구조적 제한 존재",
+            "test_impact": "SiC 파워 소자 테스트 시 MEMS 선택 전 전류 밀도 확인 필수"
+          },
+          {
+            "category": "유지보수",
+            "left_detail": "니들 교체 용이",
+            "right_detail": "전체 모듈 교체(비쌈)",
+            "test_impact": "MEMS는 정기적인 클리닝(Cleaning) 비용이 TCO 관점에서 중요"
+          },
+          {
+            "category": "피치 대응",
+            "left_detail": "낮음 (>100μm)",
+            "right_detail": "매우 높음 (<40μm)",
+            "test_impact": "차세대 SOC/메모리 테스트 시 MEMS 전환은 필수적임"
+          }
+        ]
+      },
+      "diagnostic_cases": [
+        {
+          "symptom": "Wafer 전체적으로 R_ds(on) 측정치 산포 발생",
+          "suspected_fab_cause": "Probe 니들 표면의 산화막 축적(Oxidation)으로 인한 CRES 상승",
+          "test_engineer_action": "On-line cleaning 주기 단축 및 니들 팁 연마(Polishing) 상태 점검"
+        },
+        {
+          "symptom": "고전류 SiC 테스트 시 패드 알루미늄 피딩(Feeding) 및 파손 발생",
+          "suspected_fab_cause": "Overdrive 과다로 인한 니들의 수직 압력 과부하",
+          "test_engineer_action": "Overdrive 값을 10um 단위로 줄이며 Scrub mark 현미경 검사 수행"
+        },
+        {
+          "symptom": "MEMS 프로브 팁 휨 현상으로 인한 Contact Fail 발생",
+          "suspected_fab_cause": "공정 중 이물질(Particle) 부착으로 인한 불균일한 압력 분산",
+          "test_engineer_action": "Probe card 평탄도(Planarity) 측정 및 정밀 클리닝 수행"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "고전류 SiC 전력 소자 테스트 시, MEMS 프로브 카드를 사용할 때 가장 주의해야 할 공학적 인자는?",
+          "options": [
+            "패드 피치 간격의 최소화",
+            "니들 통과 전류 밀도와 팁 온도로 인한 열적 피로도",
+            "Overdrive 값을 최대한 크게 설정하여 CRES 최소화",
+            "프로브 카드의 전체 무게"
+          ],
+          "answer_index": 1,
+          "explanation": "MEMS 프로브는 구조가 미세하여 고전류 사용 시 팁 부위의 발열로 인한 변형 및 손상 가능성이 크므로 전류 밀도 관리가 필수적입니다."
+        },
+        {
+          "question": "Wafer 테스트 중 특정 다이에서 R_ds(on)이 비정상적으로 높게 측정된다면, 가장 먼저 체크해야 할 항목은?",
+          "options": [
+            "ATE의 전압 소스 레인지",
+            "프로브 니들의 CRES 및 팁의 컨택 상태",
+            "웨이퍼의 후면 금속층 상태",
+            "클린룸의 온도"
+          ],
+          "answer_index": 1,
+          "explanation": "저항(R_ds(on)) 측정 시 수 mΩ 단위의 오차는 대부분 프로브 팁의 접촉 저항(CRES)이나 이물질에 의한 접촉 불량에서 기인합니다."
         }
       ]
     }
