@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-29T22:43:19+09:00",
+  "updated_at": "2026-12-30T18:57:15+09:00",
   "lessons": [
     {
       "lesson_number": 1,
@@ -1692,6 +1692,83 @@
           "scene": "08",
           "title": "오늘 당장 해보는 10분 실전 미션",
           "start": 253.02
+        }
+      ]
+    },
+    {
+      "lesson_number": 23,
+      "stage": "6단계 · 심화 실전 응용",
+      "title": "데이터·리포트 자동화 파이프라인 설계 (심화 3)",
+      "summary": "GitHub Actions와 Gemini API의 Structured Output 기능을 결합하여, 인간의 개입 없이 매일 데이터를 수집하고 정제하여 이메일로 전송하는 고성능 자동화 파이프라인 구축 기법을 학습합니다.",
+      "published_date": "2026-12-30",
+      "duration_sec": 301.65,
+      "video_path": "assets/videos/lesson-23.mp4",
+      "vtt_path": "assets/videos/lesson-23.vtt",
+      "poster_path": "assets/videos/lesson-23-poster.jpg",
+      "guide_md_path": "",
+      "code_title": "Gemini API를 활용한 구조화된 데이터 추출 및 SMTP 발송 스크립트 예시",
+      "code_snippet": "import os\nimport google.generativeai as genai\nimport smtplib\nfrom email.message import EmailMessage\n\ngenai.configure(api_key=os.environ['GEMINI_API_KEY'])\nmodel = genai.GenerativeModel('gemini-1.5-pro')\n# 응답 스키마를 JSON으로 강제하여 안정적인 파싱 보장\nresponse = model.generate_content('...', generation_config={'response_mime_type': 'application/json'})\n\nmsg = EmailMessage()\nmsg.set_content(response.text)\nmsg['Subject'] = 'Daily AI Analytics Report'\n# SMTP 설정을 통해 이메일 자동 발송\nwith smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp:\n    smtp.login(os.environ['EMAIL_USER'], os.environ['EMAIL_PASS'])\n    smtp.send_message(msg)",
+      "pro_tip": "제미나이의 스트럭처드 아웃풋(Structured Output) 기능을 사용할 때, 단순히 제이슨(JSON) 형식을 요구하는 것에 그치지 말고 파이단틱(Pydantic) 모델이나 제이슨 스키마를 직접 주입하세요. 이렇게 하면 깃허브 액션의 다음 단계에서 파싱 에러가 발생할 확률을 거의 제로로 줄일 수 있습니다.",
+      "pitfall": "가장 흔한 실수는 깃허브 시크릿(GitHub Secrets)에 저장해야 할 에이피아이 키나 에스엠티피(SMTP) 비밀번호를 야믈(YAML) 파일에 직접 하드코딩하는 것입니다. 이는 보안상 매우 위험할 뿐만 아니라, 퍼블릭 레포지토리일 경우 순식간에 키가 노출되어 과금 폭탄을 맞을 수 있습니다.",
+      "prompt_before": "오늘의 뉴스 기사들을 읽고 핵심 내용을 요약해서 이메일로 보내줘. 중요한 수치는 강조해줘.",
+      "prompt_after": "당신은 전문 데이터 분석가입니다. 제공된 텍스트에서 상위 5개의 핵심 키워드를 추출하고, 각 항목의 시장 영향도를 1부터 10 사이의 숫자로 평가하세요. 출력은 반드시 다음 스키마를 따르는 JSON 형식이어야 합니다: { 'trends': [{ 'keyword': string, 'summary': string, 'impact_score': integer }] }. 수치 데이터가 없는 경우 null을 반환하세요.",
+      "real_world_cases": [
+        {
+          "persona": "보안 운영 엔지니어 (DevSecOps)",
+          "scenario": "매일 새벽 2시, 최신 CVE 취약점 데이터베이스를 스캐닝하고 우리 서비스 스택과 연관된 위험 요소만 필터링하여 보안 팀 슬랙과 이메일로 긴급 보고서를 발송함.",
+          "example_prompt": "오늘 발표된 취약점 목록 중 파이썬(Python) 및 도커(Docker) 환경과 관련된 항목만 식별하세요. 각 항목의 위험도를 낮음, 중간, 높음으로 분류하고 대응 우선순위를 결정하여 JSON으로 보고하세요."
+        },
+        {
+          "persona": "그로스 마케터 (Growth Marketer)",
+          "scenario": "경쟁사들의 블로그와 보도자료를 엠시피(MCP) 도구로 수집한 뒤, 제미나이로 톤앤매너와 주요 마케팅 포인트를 분석하여 매일 아침 구글 시트에 업데이트하고 요약본을 본인에게 메일링함.",
+          "example_prompt": "수집된 경쟁사 보도자료 10건을 분석하여 공통적으로 강조하는 '핵심 가치' 3가지를 도출하세요. 타겟 고객층의 예상 반응을 긍정/중립/부정 비율로 예측하여 요약 리포트를 작성하세요."
+        }
+      ],
+      "checklist": [
+        "GitHub Secrets에 GEMINI_API_KEY와 SMTP_PASSWORD를 안전하게 등록했는가?",
+        "GitHub Actions의 워크플로우 파일(.yml)에 cron 스케줄이 올바르게 설정되었는가?",
+        "Gemini의 응답이 JSON 형식을 강제하도록 시스템 프롬프트와 Response Schema를 구성했는가?"
+      ],
+      "chapters": [
+        {
+          "scene": "01",
+          "title": "반복되는 리포트 업무의 늪",
+          "start": 0.4
+        },
+        {
+          "scene": "02",
+          "title": "자동화 파이프라인의 3단계 메커니즘",
+          "start": 39.59
+        },
+        {
+          "scene": "03",
+          "title": "엔지니어를 위한 보안 관제 자동화",
+          "start": 78.55
+        },
+        {
+          "scene": "04",
+          "title": "비개발 직군을 위한 시장 조사 자동화",
+          "start": 115.44
+        },
+        {
+          "scene": "05",
+          "title": "GitHub Actions YAML & Python 스크립트",
+          "start": 153.24
+        },
+        {
+          "scene": "06",
+          "title": "단순 요약 vs 구조화된 데이터 추출",
+          "start": 189.5
+        },
+        {
+          "scene": "07",
+          "title": "안정성을 높이는 3가지 디테일",
+          "start": 225.21
+        },
+        {
+          "scene": "08",
+          "title": "오늘 당장 만드는 나만의 AI 비서",
+          "start": 266.55
         }
       ]
     }
