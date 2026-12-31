@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-30T10:51:17+09:00",
+  "updated_at": "2026-12-31T10:38:20+09:00",
   "lessons": [
     {
       "lesson_number": 2,
@@ -2366,6 +2366,126 @@
           ],
           "answer_index": 1,
           "explanation": "QLC는 16개 V_th 상태를 50~100 mV 수준의 매우 좁은 마진 내에 배치해야 하므로 미세 ISPP와 다단계 Program Verify를 통한 분포 폭 축소가 필수입니다. 동시에 전수 셀에 장시간 스트레스와 정밀 스위프를 모두 적용하면 ATE Test Time과 비용이 급증하므로, HARC 특성상 취약한 대표 WL Zone과 Worst-case 패턴 기반의 Fast Screen 기법을 결합해 효율적으로 불량을 스크리닝해야 합니다."
+        }
+      ]
+    },
+    {
+      "lesson_number": 22,
+      "stage": "5단계 · 심화 시리즈 · SiC 소자",
+      "title": "SiC MOSFET Short-Circuit(단락 내량) 물리와 R_ds(on) 트레이드오프 (#22)",
+      "summary": "SiC MOSFET의 고속 스위칭 이면의 취약점인 Short-Circuit(단락) 내량(t_sc)과 R_ds(on) 간의 트레이드오프 관계를 소자 물리 및 Wafer/ATE 테스트 관점에서 분석합니다. 포화 전류(I_sat) 제어와 열 폭주(Thermal Runaway) 방지를 위한 공정 및 테스트 진단 기법을 다룹니다.",
+      "published_date": "2026-12-31",
+      "tags": [
+        "Short-Circuit",
+        "t_sc",
+        "Saturation Current",
+        "JFET Pinch-off",
+        "Thermal Runaway",
+        "Wafer Test"
+      ],
+      "key_metrics": [
+        {
+          "label": "단락 내량 (t_sc)",
+          "value": "2 µs ~ 5 µs",
+          "note": "Si 대비 얇은 게이트 산화막과 고전계로 인해 SiC의 t_sc는 상대적으로 짧음 (Si: 10µs 이상)"
+        },
+        {
+          "label": "포화 전류 밀도 (J_sat)",
+          "value": "~1500 A/cm²",
+          "note": "과도한 I_sat은 단락 시 순간 발열을 극대화하므로 JFET 영역 최적화로 억제 필수"
+        },
+        {
+          "label": "최대 접합 온도 (T_j,max)",
+          "value": "175°C ~ 200°C",
+          "note": "열 폭주 임계점 도달 전 게이트 누설 전류(I_gss) 급증 징후 포착 필요"
+        }
+      ],
+      "diagram": {
+        "title": "SiC MOSFET 단락(Short-Circuit) 과도 응답 및 열 폭주 메커니즘",
+        "caption": "단락 발생 시 V_ds 인가 상태에서 높은 I_sat으로 인해 전력 손실(P = V_ds × I_d)이 급증하고, 접합 온도(T_j) 상승과 함께 게이트-소스 영역의 열 폭주로 이어지는 과정",
+        "svg_markup": "<svg viewBox=\"0 0 640 320\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"640\" height=\"320\" fill=\"#0f172a\"/><g transform=\"translate(40,30)\"><rect x=\"0\" y=\"0\" width=\"240\" height=\"120\" rx=\"8\" fill=\"#1e293b\" stroke=\"#3b82f6\" stroke-width=\"2\"/><text x=\"120\" y=\"25\" fill=\"#e2e8f0\" font-size=\"14\" font-weight=\"bold\" text-anchor=\"middle\">단락 초기 (t = 0+)</text><text x=\"20\" y=\"55\" fill=\"#93c5fd\" font-size=\"12\">• V_ds = Bus Voltage (예: 800V)</text><text x=\"20\" y=\"75\" fill=\"#93c5fd\" font-size=\"12\">• 채널 포화: I_d = I_sat (High)</text><text x=\"20\" y=\"95\" fill=\"#fef3c7\" font-size=\"12\">• 순간 전력 밀도 극대화</text></g><g transform=\"translate(320,30)\"><rect x=\"0\" y=\"0\" width=\"280\" height=\"120\" rx=\"8\" fill=\"#1e293b\" stroke=\"#ef4444\" stroke-width=\"2\"/><text x=\"140\" y=\"25\" fill=\"#e2e8f0\" font-size=\"14\" font-weight=\"bold\" text-anchor=\"middle\">열 폭주 진행 (t → t_sc)</text><text x=\"20\" y=\"55\" fill=\"#fca5a5\" font-size=\"12\">• 격렬한 자가 발열 (T_j &gt; 250°C)</text><text x=\"20\" y=\"75\" fill=\"#fca5a5\" font-size=\"12\">• 미코스모스 진성 캐리어 증가</text><text x=\"20\" y=\"95\" fill=\"#fef3c7\" font-size=\"12\">• I_gss 급증 및 게이트 파괴</text></g><path d=\"M280 90 L320 90\" stroke=\"#38bdf8\" stroke-width=\"3\" fill=\"none\" marker-end=\"url(#arrow)\"/><g transform=\"translate(40,170)\"><rect x=\"0\" y=\"0\" width=\"560\" height=\"110\" rx=\"8\" fill=\"#1e293b\" stroke=\"#64748b\" stroke-width=\"1\"/><text x=\"20\" y=\"25\" fill=\"#38bdf8\" font-size=\"13\" font-weight=\"bold\">[파형 동역학: V_ds, I_d, T_j 연동]</text><text x=\"20\" y=\"50\" fill=\"#cbd5e1\" font-size=\"11\">1. Short-Circuit Trigger: V_gs = +18V 유지 상태에서 Load Short 인가</text><text x=\"20\" y=\"70\" fill=\"#cbd5e1\" font-size=\"11\">2. I_sat Desaturation: 격렬한 격자 산란으로 I_sat이 약간 감소하나 발열은 지속</text><text x=\"20\" y=\"90\" fill=\"#f87171\" font-size=\"11\">3. Thermal Runaway Point: 실리콘 산화막(SiO2) 인터페이스 트랩 및 열 누설로 파괴</text></g><defs><marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"5\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\"><path d=\"M 0 2 L 10 5 L 0 8 z\" fill=\"#38bdf8\"/></defs></svg>"
+      },
+      "comparison": {
+        "title": "Si MOSFET vs SiC MOSFET Short-Circuit 및 R_ds(on) 특성 비교",
+        "left_header": "Si MOSFET",
+        "right_header": "SiC MOSFET",
+        "rows": [
+          {
+            "category": "단락 내량 (t_sc)",
+            "left_detail": "10 µs 이상 (상대적으로 두꺼운 산화막, 낮은 포화 전류)",
+            "right_detail": "2 µs ~ 5 µs (높은 전계, 얇은 산화막, 높은 J_sat)",
+            "test_impact": "Wafer 레벨 펄스 테스트 시 ATE 타이밍 오차 한계가 매우 엄격함"
+          },
+          {
+            "category": "포화 전류 특성",
+            "left_detail": "온도 상승에 따라 이동도 감소로 I_sat 감소 (음의 온도 계수)",
+            "right_detail": "상대적으로 평탄하거나 국소적 복잡성 유도",
+            "test_impact": "I_sat 바이스 테스트 시 정밀한 펄스 폭 제어로 디바이스 열화 방지 필요"
+          },
+          {
+            "category": "JFET 영역 영향",
+            "left_detail": "해당 없음 (Planar/Trench 구조 차이 적음)",
+            "right_detail": "셀 피치 축소 시 JFET 저항 감소하나 t_sc 마진 악화",
+            "test_impact": "R_ds(on) 스크리닝과 t_sc 보증 간의 공정 설계 트레이드오프 검증"
+          },
+          {
+            "category": "게이트 산화막 신뢰성",
+            "left_detail": "상기 시동 전압 여유 넉넉함",
+            "right_detail": "고온 단락 시 높은 전계 응력으로 인터페이스 트랩(D_it) 생성",
+            "test_impact": "Wafer Probe 단계에서 V_th 및 I_gss Shift 모니터링 필수"
+          }
+        ]
+      },
+      "diagnostic_cases": [
+        {
+          "symptom": "Wafer CP(EDS) 파라메트릭 테스트 중 특정 로트의 V_th가 스펙인 상태이나, 고전류 펄스 I_sat 테스트에서 조기 열화(Degradation) 발생",
+          "suspected_fab_cause": "Trench 게이트 코너부 산화막 두께 국소적 박막화 또는 JFET 폭 설계 과대로 인한 I_sat 과다",
+          "test_engineer_action": "ATE의 I_sat 바이스 소스 펄스 폭(Pulse Width)을 축소하고, 게이트-소스 단락 누설(I_gss) 및 V_th Pre/Post Shift를 크로스체크하여 샘플링 분석 실시"
+        },
+        {
+          "symptom": "DC 파라미터(R_ds(on), V_th)는 완벽히 정상이나, 패키지 후 파괴적인 Short-Circuit 시험( unclamped inductive switching / SCWCC )에서 t_sc 불량률 증가",
+          "suspected_fab_cause": "에피층(Epi) 도핑 농도 불균일 및 백사이드(Backside) 오 ohmic 접촉 저항 편차로 인한 열 분산 불균형",
+          "test_engineer_action": "Wafer 레벨에서 R_ds(on) 분포의 미세한 Tail 성분을 분석하고, PAT(Part Average Testing) 룰을 적용하여 열 저항 잠재 불량 칩 사전 스크리닝"
+        },
+        {
+          "symptom": "고온 DC 테스트(T_j = 150°C)에서 I_gss가 스펙 상한선 근처로 드리프트하며 경고 발생",
+          "suspected_fab_cause": "게이트 산화막 내 모바일 이온 오염 또는 고온 하에서 인터페이스 트랩(D_it)을 통한 터널링 전류 증가",
+          "test_engineer_action": "바른 게이트 전압 바이어스 스트레스(Gate Stress Test)를 ATE 테스트 플로우에 추가하여 초기 고장 소자(Infant Mortality) 격리"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "SiC MOSFET이 Si MOSFET에 비해 Short-Circuit 내량(t_sc)이 짧은 주요 원인으로 가장 거리가 먼 것은?",
+          "options": [
+            "높은 단위 면적당 포화 전류 밀도 (J_sat)",
+            "상대적으로 얇은 게이트 산화막에 걸리는 높은 전계",
+            "실리콘 대비 우수한 열전도도로 인한 열 분산 가속",
+            "고온 단락 시 급격한 전력 밀도 집중"
+          ],
+          "answer_index": 2,
+          "explanation": "SiC는 열전도도가 우수하여 방열에 유리함에도 불구하고, 얇은 산화막과 높은 J_sat으로 인해 단락 시 순간 발열과 전계 스트레스가 극심하여 t_sc가 짧아집니다. 우수한 열전도도는 오히려 t_sc 단축의 원인이 아니라 이점을 상쇄하는 가혹한 조건의 결과입니다."
+        },
+        {
+          "question": "R_ds(on)을 낮추기 위해 셀 피치를 좁히고 JFET 영역을 넓히는 공정 변경을 진행했을 때, ATE 단락(Short-Circuit) 테스트 관점에서 가장 우려되는 현상은?",
+          "options": [
+            "V_th의 절대값이 상승하여 상온 동작 불능 발생",
+            "포화 전류(I_sat)가 증가하여 단락 시 발열 속도가 빨라지고 t_sc 마진이 악화됨",
+            "BV_dss(항복 전압)가 무한대로 증가",
+            "I_gss(게이트 누설 전류)가 완전히 소멸"
+          ],
+          "answer_index": 1,
+          "explanation": "JFET 영역을 넓히거나 채널 밀도를 높이면 R_ds(on)은 감소하지만, 동시에 단락 시 흐르는 포화 전류(I_sat)가 증가하여 단위 시간당 발열량이 급증하므로 t_sc 마진이 나빠집니다."
+        },
+        {
+          "question": "Wafer 레벨 ATE에서 소자의 t_sc 잠재적 취약성을 간접적으로 스크리닝하기 위해 활용하기 가장 적절한 파라미터 조합은?",
+          "options": [
+            "I_dss 와 C_iss 단독 측정",
+            "V_th Shift, I_gss (고온 바이어스 후), 그리고 I_sat 펄스 테스트",
+            "R_ds(on) 상온 단일 포인트 측정",
+            "Body Diode V_sd 정적 측정"
+          ],
+          "answer_index": 1,
+          "explanation": "직접적인 파괴 시험(t_sc 측정)은 웨이퍼를 파괴하므로, V_th 변동, 고온에서의 게이트 누설(I_gss), 그리고 포화 전류(I_sat) 펄스 응답을 통해 산화막 건전성과 JFET 전류 밀도를 간접 스크리닝하는 것이 현업 표준입니다."
         }
       ]
     }
