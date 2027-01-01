@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-31T10:38:20+09:00",
+  "updated_at": "2027-01-01T10:51:59+09:00",
   "lessons": [
     {
       "lesson_number": 2,
@@ -2486,6 +2486,126 @@
           ],
           "answer_index": 1,
           "explanation": "직접적인 파괴 시험(t_sc 측정)은 웨이퍼를 파괴하므로, V_th 변동, 고온에서의 게이트 누설(I_gss), 그리고 포화 전류(I_sat) 펄스 응답을 통해 산화막 건전성과 JFET 전류 밀도를 간접 스크리닝하는 것이 현업 표준입니다."
+        }
+      ]
+    },
+    {
+      "lesson_number": 23,
+      "stage": "5단계 · 심화 시리즈 · 테스트 실무",
+      "title": "Probe Card 기술 비교 — Cantilever vs Vertical(Cobra) vs MEMS (#23)",
+      "summary": "SiC 전력 반도체 및 첨단 SoC 테스트에서 패드 손상 방지와 고속·미세 피치 대응을 위한 Cantilever, Vertical, MEMS 프로브 카드의 물리적 특성과 ATE 테스트 최적화 방안을 마스터합니다.",
+      "published_date": "2027-01-01",
+      "tags": [
+        "Cantilever",
+        "Vertical Probe",
+        "MEMS Probe",
+        "CRES",
+        "Overdrive",
+        "SiC CP"
+      ],
+      "key_metrics": [
+        {
+          "label": "Min Pitch Capability",
+          "value": "30 ~ 70 um (MEMS)",
+          "note": "초미세 피치 패드 대응력 (Cantilever는 ~70um 한계)"
+        },
+        {
+          "label": "CRES Stability",
+          "value": "< 10 ~ 50 mOhm",
+          "note": "접촉 저항(CRES) 편차 관리로 DC 파라미터(R_ds(on)) 오인식 방지"
+        },
+        {
+          "label": "Needle Force / OD",
+          "value": "1.5 ~ 5.0 g/pin",
+          "note": "Overdrive 시 알루미늄/SiC 패드 산화막 파괴를 위한 최적 접촉 압력"
+        }
+      ],
+      "diagram": {
+        "title": "Cantilever vs Vertical(Cobra) vs MEMS Probe 구조 및 전류 경로 비교",
+        "caption": "각 프로브 카드의 니들 형태, 패드 접촉 방식, 그리고 고전류 SiC 및 미세 피치 SoC 테스트에서의 기계적 거동 차이.",
+        "svg_markup": "<svg viewBox=\"0 0 640 320\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"640\" height=\"320\" fill=\"#f8fafc\" rx=\"8\"/><g transform=\"translate(30, 30)\"><rect width=\"170\" height=\"240\" fill=\"#eff6ff\" stroke=\"#2563eb\" stroke-width=\"1.5\" rx=\"6\"/><text x=\"85\" y=\"25\" font-size=\"13\" font-weight=\"bold\" fill=\"#1e40af\" text-anchor=\"middle\">1. Cantilever</text><path d=\"M25 120 Q 85 80 145 180\" fill=\"none\" stroke=\"#d97706\" stroke-width=\"3\"/><rect x=\"135\" y=\"175\" width=\"20\" height=\"25\" fill=\"#059669\"/><text x=\"85\" y=\"215\" font-size=\"11\" fill=\"#0f172a\" text-anchor=\"middle\">응력 집중 (Scratch)</text><text x=\"85\" y=\"232\" font-size=\"10\" fill=\"#64748b\" text-anchor=\"middle\">Pin Pitch: > 70um</text></g><g transform=\"translate(235, 30)\"><rect width=\"170\" height=\"240\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"1.5\" rx=\"6\"/><text x=\"85\" y=\"25\" font-size=\"13\" font-weight=\"bold\" fill=\"#b45309\" text-anchor=\"middle\">2. Vertical (Cobra)</text><line x1=\"85\" y1=\"50\" x2=\"85\" y2=\"180\" stroke=\"#b45309\" stroke-width=\"4\" stroke-dasharray=\"6,3\"/><rect x=\"75\" y=\"175\" width=\"20\" height=\"25\" fill=\"#059669\"/><text x=\"85\" y=\"215\" font-size=\"11\" fill=\"#0f172a\" text-anchor=\"middle\">Bucking (수직 가압)</text><text x=\"85\" y=\"232\" font-size=\"10\" fill=\"#64748b\" text-anchor=\"middle\">Pin Pitch: 50~100um</text></g><g transform=\"translate(440, 30)\"><rect width=\"170\" height=\"240\" fill=\"#f3e8ff\" stroke=\"#9333ea\" stroke-width=\"1.5\" rx=\"6\"/><text x=\"85\" y=\"25\" font-size=\"13\" font-weight=\"bold\" fill=\"#7e22ce\" text-anchor=\"middle\">3. MEMS Probe</text><rect x=\"78\" y=\"50\" width=\"14\" height=\"130\" fill=\"#9333ea\" rx=\"3\"/><rect x=\"75\" y=\"175\" width=\"20\" height=\"25\" fill=\"#059669\"/><text x=\"85\" y=\"215\" font-size=\"11\" fill=\"#0f172a\" text-anchor=\"middle\">Photolitho 미세구조</text><text x=\"85\" y=\"232\" font-size=\"10\" fill=\"#64748b\" text-anchor=\"middle\">Pin Pitch: 30~50um</text></g><text x=\"320\" y=\"295\" font-size=\"11\" fill=\"#475569\" text-anchor=\"middle\">* Wafer Pad 상단 접촉 시 Overdrive에 의한 CRES 안정화 및 스크래치 마크 형성 메커니즘</text></svg>"
+      },
+      "comparison": {
+        "title": "Probe Card 3종 기계적·전기적 특성 상세 비교",
+        "left_header": "Cantilever / Vertical",
+        "right_header": "MEMS Probe",
+        "rows": [
+          {
+            "category": "제조 공정",
+            "left_detail": "와이어 굽힘 및 수동 조립 (Mechanical Assembly)",
+            "right_detail": "반도체 포토리소그래피 정밀 식각 (MEMS Etching)",
+            "test_impact": "MEMS는 핀 정밀도가 높아 멀티사이드/대면적 소자 동시 측정(Multi-site)에 유리함"
+          },
+          {
+            "category": "최소 피치 한계",
+            "left_detail": "70 um 이상 (Cantilever), 50 um (Vertical)",
+            "right_detail": "30 um 이하 (Ultra-fine pitch)",
+            "test_impact": "고집적 메모리 및 첨단 파운드리 패드 레이아웃 대응 가능 여부 결정"
+          },
+          {
+            "category": "CRES 균일성",
+            "left_detail": "핀 마모 및 정렬 오차로 인한 편차 발생 가능",
+            "right_detail": "균일한 스프링 상수로 매우 낮은 CRES 편차 유지",
+            "test_impact": "R_ds(on) 및 미세 전압 강하 측정 시 오차 및 야간 재테스트(Retest) 감소"
+          },
+          {
+            "category": "고전류(SiC) 대응",
+            "left_detail": "두꺼운 니들 구조로 고전류(수십~수백 A) 분산 유리",
+            "right_detail": "미세 두께로 인해 멀티핀 병렬 설계 필수",
+            "test_impact": "SiC MOSFET 대전류 테스트 시 전류 밀도와 핀 용융(Melting) 방지 대책 필요"
+          }
+        ]
+      },
+      "diagnostic_cases": [
+        {
+          "symptom": "SiC MOSFET DC 파라미터 테스트 중 R_ds(on) 측정값이 스펙 상한(Spec Limit)을 초과하여 Fail 발생 (실제 소자는 양품)",
+          "suspected_fab_cause": "오랫동안 사용된 프로브 핀 끝단 오염 또는 마모로 인한 접촉 저항(CRES) 급증",
+          "test_engineer_action": "프로브 카드 핀 클리닝(Cleaning Sheet) 실행 및 CRES 모니터링, 과도한 Overdrive 설정 점검"
+        },
+        {
+          "symptom": "초미세 피치 패드(40um) Probe 테스트 중 이웃한 패드 간 단락(Short) 현상 및 Al 패드 찢어짐 발생",
+          "suspected_fab_cause": "Cantilever 또는 Vertical 프로브의 과도한 Overdrive 및 핀 정렬 오차(Touchdown Alignment Error)",
+          "test_engineer_action": "Z-Axis Overdrive 거리 축소 및 MEMS 프로브 카드로의 교체 검토, Pad Open/Short 검사 강화"
+        },
+        {
+          "symptom": "멀티사이트(Multi-site, x32) 테스트 시 특정 사이트에서만 I_dss 누설전류 측정치 점핑(Jumping) 현상",
+          "suspected_fab_cause": "해당 사이트 핀의 미세 벤딩(Bending) 또는 프로브 카드 기판 접촉 불량(Pogo pin contact issue)",
+          "test_engineer_action": "Offline Vision 시스템으로 개별 핀 Coplanarity 및 Tip Inspection 수행 후 불량 핀 교체"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "다음 중 초미세 피치(30 ~ 50 um 이하) 패드와 고정밀 다중 사이트(Multi-site) 테스트에 가장 적합한 프로브 카드 기술은 무엇인가?",
+          "options": [
+            "Cantilever Probe Card",
+            "Vertical (Cobra) Probe Card",
+            "MEMS Probe Card",
+            "Manual Needle Probe Card"
+          ],
+          "answer_index": 2,
+          "explanation": "MEMS 프로브 카드는 반도체 미세 공정(Photolithography)을 기반으로 제작되어 초미세 피치와 뛰어난 핀 평탄도(Planarity)를 제공합니다."
+        },
+        {
+          "question": "SiC 전력 반도체 테스트 시 접촉 저항(CRES)이 불안정해져 R_ds(on) 측정 오차가 발생할 때, 테스트 엔지니어가 가장 먼저 수행해야 할 조치는?",
+          "options": [
+            "패드 산화막 두께 조절을 위해 팹에 산화 공정 재작업 요청",
+            "프로브 카드 클리닝(Cleaning) 및 CRES 저항 모니터링 수행",
+            "ATE 테스트 프로그램의 온도 보정 계수를 무조건 삭제",
+            "프로브 카드 구동 전압(VCC)을 2배로 승압"
+          ],
+          "answer_index": 1,
+          "explanation": "프로브 핀 끝단에 이물질이 쌓이거나 마모되면 CRES가 증가하므로, 주기적인 클리닝 시트(Cleaning Sheet) 활용과 CRES 체크가 필수적입니다."
+        },
+        {
+          "question": "프로브 카드 테스트 시 'Overdrive'의 주된 목적과 거리가 먼 것은?",
+          "options": [
+            "패드 표면의 자연 산화막을 파괴하여 안정적인 전기적 접촉 확보",
+            "프로브 핀의 기계적 탄성을 이용한 일정한 접촉 압력 유지",
+            "웨이퍼 표면을 깊게 파고들어 패드 알루미늄을 완전히 제거하기 위함",
+            "핀 높낮이 편차(Coplanarity) 흡수"
+          ],
+          "answer_index": 2,
+          "explanation": "Overdrive는 산화막 파괴와 핀 편차 흡수를 위한 것이며, 패드를 완전히 파괴하는 것은 패드 손상 및 본딩 불량을 유발하므로 지양해야 합니다."
         }
       ]
     }
