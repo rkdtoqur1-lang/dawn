@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-31T22:17:06+09:00",
+  "updated_at": "2027-01-01T19:26:36+09:00",
   "lessons": [
     {
       "lesson_number": 1,
@@ -1846,6 +1846,83 @@
           "scene": "08",
           "title": "10분 실전 미션 및 예고",
           "start": 272.39
+        }
+      ]
+    },
+    {
+      "lesson_number": 25,
+      "stage": "6단계 · 심화 실전 응용",
+      "title": "문서·논문 학습 허브 및 시각화 자동화 (심화 3)",
+      "summary": "구조화되지 않은 PDF 및 웹 리서치 자료를 Pydantic 기반 JSON Schema를 활용해 정제하고, 이를 인터랙티브한 SVG 및 HTML 형태의 'Study Hub'로 자동 시각화하는 심화 기법을 다룹니다.",
+      "published_date": "2027-01-01",
+      "duration_sec": 337.69,
+      "video_path": "assets/videos/lesson-25.mp4",
+      "vtt_path": "assets/videos/lesson-25.vtt",
+      "poster_path": "assets/videos/lesson-25-poster.jpg",
+      "guide_md_path": "",
+      "code_title": "Pydantic 기반 Study Hub 데이터 구조 정의",
+      "code_snippet": "from pydantic import BaseModel, Field\nfrom typing import List\n\nclass KnowledgeNode(BaseModel):\n    id: str\n    label: str\n    category: str\n    summary: str\n\nclass StudyHub(BaseModel):\n    title: str\n    nodes: List[KnowledgeNode]\n    relations: List[dict]",
+      "pro_tip": "복잡한 논문을 시각화할 때는 한 번에 모든 것을 그리게 하지 말고, 먼저 JSON으로 전체 지식 맵을 만든 뒤 특정 섹션만 SVG로 렌더링하도록 2단계로 나누세요.",
+      "pitfall": "너무 큰 SVG 파일은 브라우저 렌더링 성능을 저하시킵니다. 노드 개수가 50개를 넘어갈 경우 HTML 대시보드 내의 여러 개 파일로 분할하여 저장하는 것이 좋습니다.",
+      "prompt_before": "이 피디에프 문서를 요약해주고 중요한 내용을 차트로 그려줘.",
+      "prompt_after": "제공된 피디에프에서 핵심 개념 5개를 추출하여 파이단틱 제이슨 스키마에 맞춰 구조화해라. 각 노드 간의 관계를 정의하고, 이를 에이전츠 엠디에 기술된 규격에 따라 인터랙티브 에스브이지 형태의 아티팩트로 생성해라. 데이터는 스터디 허브 디렉토리에 저장할 것.",
+      "real_world_cases": [
+        {
+          "persona": "인공지능 연구원",
+          "scenario": "매일 수십 편씩 나오는 신규 논문의 실험 수치와 아키텍처를 비교 분석하여 에스브이지 기반의 벤치마크 대시보드로 자동 빌드함",
+          "example_prompt": "새로 다운로드한 에이아이 논문 세 편에서 에이피아이 성능 지표만 추출해서 제이슨으로 만들고, 모델별 레이턴시 비교 에스브이지 그래프를 생성해줘."
+        },
+        {
+          "persona": "시장 조사 분석가",
+          "scenario": "웹에서 크롤링한 수많은 경쟁사 가격 정보와 특징들을 구조화된 스터디 허브로 변환하고, 팀원들이 즉시 확인 가능한 에이치티엠엘 아티팩트로 공유함",
+          "example_prompt": "리서치 폴더의 웹 페이지 텍스트들을 분석해서 경쟁사 기능 비교표를 제이슨 스키마로 정리하고, 이를 필터링 가능한 에이치티엠엘 대시보드로 구성해줘."
+        }
+      ],
+      "checklist": [
+        "추출할 데이터의 형식을 규정하는 Pydantic 모델 정의",
+        "AGY 환경에서 SVG/HTML Artifact 출력을 위한 경로 설정",
+        "JSON Schema를 이용한 에이전트의 출력 신뢰성 검증"
+      ],
+      "chapters": [
+        {
+          "scene": "01",
+          "title": "왜 문서 요약만으로는 부족할까?",
+          "start": 0.4
+        },
+        {
+          "scene": "02",
+          "title": "AGY의 지식 구조화 메커니즘",
+          "start": 42.06
+        },
+        {
+          "scene": "03",
+          "title": "ML 엔지니어의 논문 분석 자동화",
+          "start": 83.48
+        },
+        {
+          "scene": "04",
+          "title": "리서처를 위한 시장 조사 허브",
+          "start": 127.19
+        },
+        {
+          "scene": "05",
+          "title": "시각화를 위한 데이터 설계도",
+          "start": 168.56
+        },
+        {
+          "scene": "06",
+          "title": "프롬프트의 품격: Before vs After",
+          "start": 209.86
+        },
+        {
+          "scene": "07",
+          "title": "실전 함정 탈출하기",
+          "start": 251.98
+        },
+        {
+          "scene": "08",
+          "title": "10분 실전 미션 및 예고",
+          "start": 293.02
         }
       ]
     }
